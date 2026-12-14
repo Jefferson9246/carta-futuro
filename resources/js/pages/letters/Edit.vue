@@ -10,6 +10,8 @@ const props = defineProps<{
     letterId: string;
     values: LetterFormData;
     attachments: LetterAttachmentItem[];
+    canReplyToSender: boolean;
+    replySenderName: string | null;
     maxYearsAhead: number;
 }>();
 
@@ -37,7 +39,13 @@ const submit = () => {
         <form @submit.prevent="submit" class="mx-auto grid w-full max-w-3xl gap-6 p-4 sm:p-6">
             <h1 class="text-2xl font-semibold tracking-tight">Editar carta</h1>
 
-            <LetterFormFields :form="form" :max-years-ahead="maxYearsAhead" :existing-attachments="attachments" />
+            <LetterFormFields
+                :form="form"
+                :max-years-ahead="maxYearsAhead"
+                :existing-attachments="attachments"
+                :can-reply-to-sender="canReplyToSender"
+                :reply-sender-name="replySenderName"
+            />
 
             <div class="flex justify-end gap-2">
                 <Button variant="outline" as-child>

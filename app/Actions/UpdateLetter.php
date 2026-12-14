@@ -7,14 +7,17 @@ use Carbon\CarbonImmutable;
 
 class UpdateLetter
 {
-    public function __construct(private AttachLetterImages $attachImages) {}
+    public function __construct(
+        private AttachLetterImages $attachImages,
+        private SyncLetterGoals $syncGoals,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $data  Dados validados por UpdateLetterRequest
      */
     public function handle(Letter $letter, array $data): Letter
     {
-        $toSelf = $data['recipient_type'] === 'self';
+        [$recipientEmail, $recipientName] = CreateLetter::recipient($data, $letter->sender_email, $letter->parent);
 
         $letter->fill([
             'subject' => $data['subject'],
@@ -24,9 +27,9 @@ class UpdateLetter
             'sender_name' => $data['sender_name'] ?? null,
             'deliver_at' => CarbonImmutable::parse($data['deliver_on'].' '.CreateLetter::DELIVERY_TIME, $data['timezone'])->utc(),
             'timezone' => $data['timezone'],
-            'is_to_self' => $toSelf,
-            'recipient_email' => $toSelf ? $letter->sender_email : mb_strtolower($data['recipient_email']),
-            'recipient_name' => $toSelf ? null : ($data['recipient_name'] ?? null),
+            'is_to_self' => $data['recipient_type'] === 'self',
+            'recipient_email' => $recipientEmail,
+            'recipient_name' => $recipientName,
         ]);
 
         $letter->save();
@@ -37,6 +40,7 @@ class UpdateLetter
         }
 
         $this->attachImages->handle($letter, $data['attachments'] ?? []);
+        $this->syncGoals->handle($letter, $data['goals'] ?? []);
 
         return $letter;
     }

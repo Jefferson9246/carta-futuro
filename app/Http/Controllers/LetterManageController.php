@@ -29,9 +29,10 @@ class LetterManageController extends Controller
                 'status' => $letter->status->value,
                 'statusLabel' => $letter->status->label(),
                 'isToSelf' => $letter->is_to_self,
-                'recipient' => $letter->recipient_name ?: $letter->recipient_email,
+                'recipient' => $letter->recipientLabel(),
                 'isChangeable' => $letter->isChangeable(),
                 'canCancel' => $letter->canBeCancelled(),
+                'goals' => $letter->isContentHidden() ? [] : LetterPresenter::goals($letter),
                 'attachments' => $letter->isContentHidden() ? [] : LetterPresenter::attachments(
                     $letter,
                     fn (LetterAttachment $a) => route('letters.attachments.show', [$token, $a]),

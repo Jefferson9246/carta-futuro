@@ -27,12 +27,26 @@ class UpdateLetterRequest extends StoreLetterRequest
     public function rules(): array
     {
         $rules = parent::rules();
-        unset($rules['sender_email'], $rules['website']);
+        unset($rules['sender_email'], $rules['website'], $rules['reply_token']);
 
         $rules['remove_attachments'] = ['nullable', 'array'];
         $rules['remove_attachments.*'] = ['integer'];
 
         return $rules;
+    }
+
+    /**
+     * Na edição, o vínculo de resposta vem da própria carta, não de um token.
+     *
+     * @return list<string>
+     */
+    protected function allowedRecipientTypes(): array
+    {
+        /** @var Letter $letter */
+        $letter = $this->route('letter');
+        $parent = $letter->parent;
+
+        return $parent && ! $parent->is_to_self ? ['self', 'other', 'sender'] : ['self', 'other'];
     }
 
     /**

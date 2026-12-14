@@ -113,9 +113,9 @@ Enum PHP para `status`. (As colunas `visibility` e `moderation_status` existiram
 | 5. Painel "minhas cartas" + vínculo de cartas de visitante | ✅ Feita | `5fe57c0` |
 | Revisão do roadmap: mural removido, diferenciais adicionados | ✅ Feita | `208de82` |
 | 6. Anexos de imagem | ✅ Feita | `0476b91` |
-| 7. Abertura na web + carta selada | ✅ Feita | ver `git log` |
-| 8. Metas e previsões + resposta ao eu do passado | ⏳ Próxima | |
-| 9. Data surpresa + mensagem de voz | Pendente | |
+| 7. Abertura na web + carta selada | ✅ Feita | `ef4ceca` |
+| 8. Metas e previsões + resposta ao eu do passado | ✅ Feita | ver `git log` |
+| 9. Data surpresa + mensagem de voz | ⏳ Próxima | |
 | 10. Cápsula em grupo | Pendente | |
 | 11. Painel administrativo | Pendente | |
 | 12. Identidade visual e páginas estáticas | Pendente | |
@@ -135,12 +135,24 @@ Ferramentas: o projeto tem o **Laravel Boost** (servidor MCP em `.mcp.json`, dir
   policy `cancel`). Dá para selar na edição; desselar não.
 - `php artisan migrate:fresh --seed` imprime o link de abertura de uma carta entregue de exemplo.
 
-### Notas para a etapa 8 (metas e previsões + resposta)
-- Tabela `letter_goals` (`letter_id`, `position`, `text` criptografado, `outcome` achieved/partial/missed nulo, `answered_at`).
-  Até 10 por carta, lista dinâmica no `LetterFormFields`. Escondidas quando a carta está selada (seguir `isContentHidden`).
-- Na `Open.vue`, depois do texto: marcar cada meta, autorizado pelo open token (`POST /abrir/{token}/metas/{goal}`).
-- "Responder ao eu do passado": nova carta com `parent_letter_id`, pré-preenchida, formando a linha do tempo. Decidir: em cartas
-  para outra pessoa, a resposta vai para o remetente na hora ou também vira carta para o futuro?
+### Como funcionam metas e respostas (etapa 8)
+- `letter_goals` (texto criptografado, `outcome` = `GoalOutcome`: achieved/partial/missed). Até 10 por carta (`LetterGoal::MAX_PER_LETTER`),
+  substituídas por `SyncLetterGoals` na criação e na edição. Escondidas em carta selada, como o resto do conteúdo.
+- Na abertura, quem lê marca cada meta: `POST /abrir/{token}/metas/{goal}` (`outcome` vazio desmarca). O autor vê os resultados no painel.
+- **Resposta = nova carta para o futuro** (decisão de 14/12/2026). `GET /abrir/{token}/responder` abre a `Home` com `replyTo`
+  (assunto "Re: …", e-mail de quem leu, placar das metas). O formulário manda `reply_token`; `StoreLetterRequest::replyParent()`
+  resolve a carta original (token inválido = carta sem vínculo) e grava `parent_letter_id`.
+- Ao responder carta de outra pessoa, a opção `recipient_type = sender` manda a resposta futura para quem escreveu **sem revelar
+  o e-mail dela** (`Letter::recipientLabel()` / `isReplyToParentSender()` nas telas e e-mails).
+- Na abertura de uma resposta, a carta original aparece (recolhida) só se o destinatário da resposta for o autor ou o destinatário
+  da original. No painel, original e respostas do mesmo usuário ficam ligadas.
+
+### Notas para a etapa 9 (data surpresa + mensagem de voz)
+- Data surpresa: campos `deliver_from`/`deliver_until` no formulário; o servidor sorteia `deliver_at` e grava `is_surprise_date`.
+  Painel, gerenciamento e e-mails mostram "entre X e Y" em vez da data (`formattedDeliveryDate` precisa respeitar isso).
+- Voz: `MediaRecorder` no navegador (webm/ogg; Safari grava mp4), até 3 min e ~10 MB. Reaproveitar `letter_attachments`
+  com um campo `kind` (image/audio) ou tabela própria; validar MIME real no servidor (`audio/webm`, `audio/ogg`, `audio/mp4`).
+  Tocar na `Open.vue`; esconder em carta selada.
 
 ### Como os anexos funcionam (etapa 6)
 - Até 5 imagens JPG/PNG/WebP de 5 MB (`LetterAttachment::MAX_PER_LETTER`, `MAX_SIZE_KB`, `ALLOWED_TYPES`); o tipo é verificado pelo

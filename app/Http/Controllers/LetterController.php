@@ -24,7 +24,7 @@ class LetterController extends Controller
 
     public function store(StoreLetterRequest $request, CreateLetter $createLetter): RedirectResponse
     {
-        $letter = $createLetter->handle($request->validated(), $request->user());
+        $letter = $createLetter->handle($request->validated(), $request->user(), $request->replyParent());
 
         return to_route('letters.sent')->with('letterSent', [
             'needsConfirmation' => $letter->status === LetterStatus::AwaitingConfirmation,

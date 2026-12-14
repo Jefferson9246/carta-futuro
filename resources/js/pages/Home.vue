@@ -5,13 +5,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import PublicLayout from '@/layouts/PublicLayout.vue';
-import type { LetterFormData, SharedData } from '@/types';
+import type { LetterFormData, ReplyTo, SharedData } from '@/types';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
-import { LoaderCircle } from 'lucide-vue-next';
+import { CornerDownRight, LoaderCircle } from 'lucide-vue-next';
 import { computed } from 'vue';
 
-defineProps<{
+const props = defineProps<{
     maxYearsAhead: number;
+    replyTo?: ReplyTo;
 }>();
 
 const page = usePage<SharedData>();
@@ -24,16 +25,18 @@ const oneYearFromNow = (() => {
 })();
 
 const form = useForm<LetterFormData>({
-    subject: '',
+    subject: props.replyTo ? `Re: ${props.replyTo.subject}`.slice(0, 150) : '',
     body: '',
     deliver_on: oneYearFromNow,
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Sao_Paulo',
-    sender_email: '',
-    sender_name: '',
+    sender_email: props.replyTo?.readerEmail ?? '',
+    sender_name: props.replyTo?.readerName ?? '',
     recipient_type: 'self',
     recipient_email: '',
     recipient_name: '',
     is_sealed: false,
+    goals: [],
+    reply_token: props.replyTo?.token,
     attachments: [],
     website: '',
 });
@@ -47,7 +50,22 @@ const submit = () => {
     <Head title="Escreva uma carta para o futuro" />
 
     <PublicLayout>
-        <section class="mx-auto max-w-2xl pb-8 pt-10 text-center">
+        <section v-if="replyTo" class="mx-auto max-w-2xl pb-8 pt-10 text-center">
+            <p class="flex items-center justify-center gap-1.5 text-sm uppercase tracking-wide text-stone-500">
+                <CornerDownRight class="size-4" /> Respondendo à carta de {{ replyTo.writtenOn }}
+            </p>
+            <h1 class="mt-2 font-serif text-4xl font-semibold tracking-tight">
+                {{ replyTo.isToSelf ? 'Responda ao seu eu do passado' : `Responda a ${replyTo.senderName || 'quem te escreveu'}` }}
+            </h1>
+            <p class="mt-4 text-lg text-stone-600 dark:text-stone-400">
+                <template v-if="replyTo.goalsTotal">
+                    Você cumpriu {{ replyTo.goalsAchieved }} de {{ replyTo.goalsTotal }} {{ replyTo.goalsTotal === 1 ? 'meta' : 'metas' }}.
+                </template>
+                Conte o que mudou e escolha quando esta resposta deve chegar: ela vira mais uma carta para o futuro.
+            </p>
+        </section>
+
+        <section v-else class="mx-auto max-w-2xl pb-8 pt-10 text-center">
             <h1 class="font-serif text-4xl font-semibold tracking-tight sm:text-5xl">Escreva hoje. Leia no futuro.</h1>
             <p class="mt-4 text-lg text-stone-600 dark:text-stone-400">
                 Escreva uma carta para você (ou para alguém) e escolha quando ela deve chegar. Nós guardamos e entregamos por e-mail na data certa.
@@ -58,7 +76,12 @@ const submit = () => {
             @submit.prevent="submit"
             class="mx-auto grid max-w-2xl gap-6 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm dark:border-stone-800 dark:bg-stone-900 sm:p-8"
         >
-            <LetterFormFields :form="form" :max-years-ahead="maxYearsAhead">
+            <LetterFormFields
+                :form="form"
+                :max-years-ahead="maxYearsAhead"
+                :can-reply-to-sender="!!replyTo && !replyTo.isToSelf"
+                :reply-sender-name="replyTo?.senderName"
+            >
                 <template #sender>
                     <div v-if="!user" class="grid gap-4 sm:grid-cols-2">
                         <div class="grid gap-2">

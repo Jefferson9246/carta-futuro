@@ -2,7 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\LetterStatus;
+use App\Models\Letter;
 use App\Models\LetterAttachment;
+use App\Models\LetterGoal;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -37,11 +40,17 @@ class StoreLetterRequest extends FormRequest
             'sender_email' => [Rule::requiredIf(! $this->user()), 'nullable', 'email:rfc', 'max:255'],
             'sender_name' => ['nullable', 'string', 'max:100'],
 
-            'recipient_type' => ['required', Rule::in(['self', 'other'])],
+            'recipient_type' => ['required', Rule::in($this->allowedRecipientTypes())],
             'recipient_email' => ['required_if:recipient_type,other', 'nullable', 'email:rfc', 'max:255'],
             'recipient_name' => ['nullable', 'string', 'max:100'],
 
             'is_sealed' => ['nullable', 'boolean'],
+
+            'goals' => ['nullable', 'array', 'max:'.LetterGoal::MAX_PER_LETTER],
+            'goals.*' => ['nullable', 'string', 'max:'.LetterGoal::MAX_LENGTH],
+
+            // Link de leitura da carta que está sendo respondida.
+            'reply_token' => ['nullable', 'string', 'max:100'],
 
             'attachments' => ['nullable', 'array', 'max:'.LetterAttachment::MAX_PER_LETTER],
             'attachments.*' => [
@@ -74,8 +83,44 @@ class StoreLetterRequest extends FormRequest
             'attachments.*.image' => 'Envie apenas imagens JPG, PNG ou WebP.',
             'attachments.*.mimes' => 'Envie apenas imagens JPG, PNG ou WebP.',
             'attachments.*.max' => 'Cada imagem pode ter no máximo '.(LetterAttachment::MAX_SIZE_KB / 1024).' MB.',
+            'goals.max' => 'Escreva no máximo :max metas.',
+            'goals.*.max' => 'Cada meta pode ter no máximo :max caracteres.',
             'website.prohibited' => 'Não foi possível enviar a carta.',
         ];
+    }
+
+    private ?Letter $replyParent = null;
+
+    private bool $replyParentResolved = false;
+
+    /**
+     * Carta entregue que está sendo respondida, encontrada pelo link de leitura.
+     * Token inválido é ignorado: a carta é criada normalmente, sem vínculo.
+     */
+    public function replyParent(): ?Letter
+    {
+        if (! $this->replyParentResolved) {
+            $token = $this->input('reply_token');
+            $parent = is_string($token) && $token !== '' ? Letter::findByOpenToken($token) : null;
+
+            $this->replyParent = $parent?->status === LetterStatus::Delivered ? $parent : null;
+            $this->replyParentResolved = true;
+        }
+
+        return $this->replyParent;
+    }
+
+    /**
+     * "sender" (para quem escreveu a carta original, sem revelar o e-mail dela)
+     * só vale ao responder uma carta recebida de outra pessoa.
+     *
+     * @return list<string>
+     */
+    protected function allowedRecipientTypes(): array
+    {
+        $parent = $this->replyParent();
+
+        return $parent && ! $parent->is_to_self ? ['self', 'other', 'sender'] : ['self', 'other'];
     }
 
     private function validTimezone(): string

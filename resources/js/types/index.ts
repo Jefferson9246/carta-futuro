@@ -69,9 +69,43 @@ export interface LetterAttachmentItem {
     url: string;
 }
 
+export type GoalOutcome = 'achieved' | 'partial' | 'missed';
+
+export interface LetterGoalItem {
+    id: number;
+    text: string;
+    outcome: GoalOutcome | null;
+    outcomeLabel: string | null;
+}
+
+/** Carta ligada (original ou resposta) do mesmo usuário. */
+export interface LinkedLetter {
+    id: string;
+    subject: string | null;
+    writtenOn: string;
+    deliveryDate: string;
+    status: LetterStatus;
+}
+
 export interface LetterDetail extends LetterSummary {
     body: string | null;
     attachments: LetterAttachmentItem[];
+    goals: LetterGoalItem[];
+    parent: LinkedLetter | null;
+    replies: LinkedLetter[];
+}
+
+/** Dados da carta que está sendo respondida (formulário de resposta). */
+export interface ReplyTo {
+    token: string;
+    subject: string;
+    writtenOn: string;
+    isToSelf: boolean;
+    senderName: string | null;
+    goalsTotal: number;
+    goalsAchieved: number;
+    readerEmail: string;
+    readerName: string | null;
 }
 
 export interface LetterFormData {
@@ -81,10 +115,12 @@ export interface LetterFormData {
     timezone: string;
     sender_email?: string;
     sender_name: string;
-    recipient_type: 'self' | 'other';
+    recipient_type: 'self' | 'other' | 'sender';
     recipient_email: string;
     recipient_name: string;
     is_sealed: boolean;
+    goals: string[];
+    reply_token?: string;
     attachments: File[];
     remove_attachments?: number[];
     website?: string;

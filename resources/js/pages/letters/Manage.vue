@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import AttachmentGallery from '@/components/letters/AttachmentGallery.vue';
+import GoalList from '@/components/letters/GoalList.vue';
 import { Button } from '@/components/ui/button';
 import PublicLayout from '@/layouts/PublicLayout.vue';
-import type { LetterAttachmentItem } from '@/types';
+import type { LetterAttachmentItem, LetterGoalItem } from '@/types';
 import { Head, useForm } from '@inertiajs/vue3';
 
 const props = defineProps<{
@@ -19,6 +20,7 @@ const props = defineProps<{
         isChangeable: boolean;
         canCancel: boolean;
         attachments: LetterAttachmentItem[];
+        goals: LetterGoalItem[];
     };
 }>();
 
@@ -73,6 +75,11 @@ const removeAttachment = (attachment: LetterAttachmentItem) => {
                     class="mt-6"
                     @remove="removeAttachment"
                 />
+
+                <section v-if="letter.goals.length" class="mt-8">
+                    <h2 class="mb-3 text-sm font-medium text-stone-500">Metas e previsões</h2>
+                    <GoalList :goals="letter.goals" />
+                </section>
             </div>
 
             <div v-if="letter.canCancel" class="mt-6 flex justify-end">

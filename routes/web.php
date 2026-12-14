@@ -31,6 +31,8 @@ Route::prefix('abrir/{token}')->name('letters.open')->middleware('throttle:60,1'
     Route::get('/', [LetterOpenController::class, 'show']);
     Route::post('/', [LetterOpenController::class, 'markOpened'])->name('.mark');
     Route::get('anexos/{attachment}', [LetterOpenController::class, 'attachment'])->name('.attachment');
+    Route::post('metas/{goal}', [LetterOpenController::class, 'markGoal'])->name('.goal');
+    Route::get('responder', [LetterOpenController::class, 'reply'])->name('.reply');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {

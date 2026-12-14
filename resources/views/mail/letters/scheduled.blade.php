@@ -5,7 +5,7 @@ A carta {!! $letter->is_sealed ? '**selada**' : '**"'.e($letter->subject).'"**' 
 @if ($letter->is_to_self)
 no seu e-mail.
 @else
-para {{ $letter->recipient_name ?: $letter->recipient_email }}.
+para {{ $letter->recipientLabel() }}.
 @endif
 
 @if ($letter->is_sealed)

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import AttachmentGallery from '@/components/letters/AttachmentGallery.vue';
+import GoalList from '@/components/letters/GoalList.vue';
 import { Button } from '@/components/ui/button';
 import PublicLayout from '@/layouts/PublicLayout.vue';
-import type { LetterAttachmentItem } from '@/types';
+import type { GoalOutcome, LetterAttachmentItem, LetterGoalItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { MailOpen, PenLine } from 'lucide-vue-next';
+import { ChevronDown, CornerDownRight, MailOpen, PenLine, Reply } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 const props = defineProps<{
@@ -20,8 +21,33 @@ const props = defineProps<{
         wasSealed: boolean;
         openedAt: string | null;
         attachments: LetterAttachmentItem[];
+        goals: LetterGoalItem[];
+        inReplyTo: {
+            subject: string;
+            body: string;
+            writtenOn: string;
+            senderName: string | null;
+            goals: LetterGoalItem[];
+        } | null;
     };
 }>();
+
+const marking = ref(false);
+
+function markGoal(goal: LetterGoalItem, outcome: GoalOutcome | null) {
+    router.post(
+        route('letters.open.goal', [props.token, goal.id]),
+        { outcome },
+        {
+            preserveScroll: true,
+            preserveState: true,
+            onStart: () => (marking.value = true),
+            onFinish: () => (marking.value = false),
+        },
+    );
+}
+
+const answeredCount = computed(() => props.letter.goals.filter((g) => g.outcome).length);
 
 type Phase = 'closed' | 'opening' | 'open';
 
@@ -105,6 +131,29 @@ function open() {
                     <AttachmentGallery :attachments="letter.attachments" class="mt-10" />
                 </div>
 
+                <section v-if="letter.goals.length" class="mt-8">
+                    <h2 class="font-serif text-xl font-semibold">
+                        {{ letter.isToSelf ? 'Suas metas e previsões' : 'Metas e previsões para você' }}
+                    </h2>
+                    <p class="mt-1 text-sm text-stone-500">Marque o que se cumpriu ({{ answeredCount }} de {{ letter.goals.length }} respondidas).</p>
+                    <GoalList :goals="letter.goals" editable :disabled="marking" class="mt-4" @mark="markGoal" />
+                </section>
+
+                <details v-if="letter.inReplyTo" class="group mt-8 rounded-2xl border border-stone-200 p-6 dark:border-stone-800">
+                    <summary class="flex cursor-pointer list-none items-center gap-2 text-sm text-stone-600 dark:text-stone-400">
+                        <CornerDownRight class="size-4" />
+                        Esta carta responde a “{{ letter.inReplyTo.subject }}”, escrita em {{ letter.inReplyTo.writtenOn }}
+                        <ChevronDown class="ml-auto size-4 transition group-open:rotate-180" />
+                    </summary>
+                    <div class="mt-4 whitespace-pre-line font-serif leading-relaxed text-stone-600 dark:text-stone-400">
+                        {{ letter.inReplyTo.body }}
+                    </div>
+                    <p v-if="letter.inReplyTo.senderName" class="mt-4 text-right font-serif italic text-stone-500">
+                        — {{ letter.inReplyTo.senderName }}
+                    </p>
+                    <GoalList v-if="letter.inReplyTo.goals.length" :goals="letter.inReplyTo.goals" class="mt-4" />
+                </details>
+
                 <p v-if="firstOpenedOn" class="mt-4 text-center text-xs text-stone-400">Aberta pela primeira vez em {{ firstOpenedOn }}.</p>
 
                 <div class="mt-10 rounded-2xl border border-dashed border-stone-300 p-6 text-center dark:border-stone-700">
@@ -112,12 +161,19 @@ function open() {
                         {{
                             letter.isToSelf
                                 ? 'E agora, o que você diria para o seu eu do futuro?'
-                                : 'Que tal escrever a sua própria carta para o futuro?'
+                                : 'Responda com uma carta que chega no futuro, ou escreva a sua própria.'
                         }}
                     </p>
-                    <Button as-child class="mt-4">
-                        <Link :href="route('home')"><PenLine /> Escrever uma carta</Link>
-                    </Button>
+                    <div class="mt-4 flex flex-wrap justify-center gap-2">
+                        <Button as-child>
+                            <Link :href="route('letters.open.reply', token)">
+                                <Reply /> {{ letter.isToSelf ? 'Responder ao eu do passado' : `Responder a ${letter.senderName || 'quem escreveu'}` }}
+                            </Link>
+                        </Button>
+                        <Button v-if="!letter.isToSelf" variant="outline" as-child>
+                            <Link :href="route('home')"><PenLine /> Escrever outra carta</Link>
+                        </Button>
+                    </div>
                 </div>
             </article>
         </Transition>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
 import AttachmentPicker from '@/components/letters/AttachmentPicker.vue';
+import GoalsEditor from '@/components/letters/GoalsEditor.vue';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { LetterAttachmentItem, LetterFormData } from '@/types';
@@ -15,6 +16,10 @@ const props = defineProps<{
     form: InertiaForm<LetterFormData>;
     maxYearsAhead: number;
     existingAttachments?: LetterAttachmentItem[];
+    /** Ao responder uma carta recebida de outra pessoa: nome dela, para a opção "para quem me escreveu". */
+    replySenderName?: string | null;
+    /** true quando a resposta pode ir para quem escreveu a carta original. */
+    canReplyToSender?: boolean;
 }>();
 
 /** Data local no formato YYYY-MM-DD. */
@@ -76,6 +81,8 @@ const choiceClass = (active: boolean) =>
         <InputError :message="form.errors.body" />
     </div>
 
+    <GoalsEditor :form="form" />
+
     <AttachmentPicker :form="form" :existing="existingAttachments" />
 
     <div class="grid gap-2">
@@ -111,6 +118,15 @@ const choiceClass = (active: boolean) =>
             <button type="button" :class="choiceClass(form.recipient_type === 'other')" @click="form.recipient_type = 'other'">
                 <span class="font-medium">Para outra pessoa</span>
                 <span class="block text-xs text-stone-500">Ela só recebe na data escolhida.</span>
+            </button>
+            <button
+                v-if="canReplyToSender"
+                type="button"
+                :class="choiceClass(form.recipient_type === 'sender')"
+                @click="form.recipient_type = 'sender'"
+            >
+                <span class="font-medium">Para {{ replySenderName || 'quem me escreveu' }}</span>
+                <span class="block text-xs text-stone-500">Sua resposta chega a quem escreveu a carta original.</span>
             </button>
         </div>
     </fieldset>

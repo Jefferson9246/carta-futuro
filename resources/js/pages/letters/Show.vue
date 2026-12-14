@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import AttachmentGallery from '@/components/letters/AttachmentGallery.vue';
+import GoalList from '@/components/letters/GoalList.vue';
 import LetterStatusBadge from '@/components/letters/LetterStatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { BreadcrumbItem, LetterDetail, SharedData } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
-import { CalendarCheck, Lock, MailOpen, Pencil } from 'lucide-vue-next';
+import { CalendarCheck, CornerDownRight, Lock, MailOpen, Pencil, Reply } from 'lucide-vue-next';
 
 const props = defineProps<{
     letter: LetterDetail;
@@ -75,7 +76,34 @@ const schedule = () => action.post(route('my-letters.confirm', props.letter.id),
                 </p>
 
                 <AttachmentGallery :attachments="letter.attachments" class="mt-6" />
+
+                <section v-if="letter.goals.length" class="mt-8">
+                    <h2 class="mb-3 text-sm font-medium text-muted-foreground">Metas e previsões</h2>
+                    <GoalList :goals="letter.goals" />
+                </section>
             </article>
+
+            <section v-if="letter.parent || letter.replies.length" class="grid gap-2 rounded-xl border p-4 text-sm">
+                <Link
+                    v-if="letter.parent"
+                    :href="route('my-letters.show', letter.parent.id)"
+                    class="flex items-center gap-2 rounded-md p-2 hover:bg-accent"
+                >
+                    <CornerDownRight class="size-4 text-muted-foreground" />
+                    Em resposta a <strong>{{ letter.parent.subject ?? 'uma carta selada' }}</strong
+                    >, escrita em {{ letter.parent.writtenOn }}
+                </Link>
+                <Link
+                    v-for="reply in letter.replies"
+                    :key="reply.id"
+                    :href="route('my-letters.show', reply.id)"
+                    class="flex items-center gap-2 rounded-md p-2 hover:bg-accent"
+                >
+                    <Reply class="size-4 text-muted-foreground" />
+                    Respondida com <strong>{{ reply.subject ?? 'uma carta selada' }}</strong
+                    >, que chega em {{ reply.deliveryDate }}
+                </Link>
+            </section>
 
             <div v-if="letter.canCancel" class="flex justify-end gap-2">
                 <Button v-if="letter.isChangeable" variant="outline" as-child>

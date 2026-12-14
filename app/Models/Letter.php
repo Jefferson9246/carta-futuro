@@ -22,6 +22,7 @@ class Letter extends Model
      */
     protected $fillable = [
         'user_id',
+        'parent_letter_id',
         'sender_email',
         'sender_name',
         'recipient_email',
@@ -85,6 +86,34 @@ class Letter extends Model
     }
 
     /**
+     * @return HasMany<LetterGoal, $this>
+     */
+    public function goals(): HasMany
+    {
+        return $this->hasMany(LetterGoal::class)->orderBy('position');
+    }
+
+    /**
+     * Carta à qual esta responde.
+     *
+     * @return BelongsTo<Letter, $this>
+     */
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(Letter::class, 'parent_letter_id');
+    }
+
+    /**
+     * Cartas escritas em resposta a esta.
+     *
+     * @return HasMany<Letter, $this>
+     */
+    public function replies(): HasMany
+    {
+        return $this->hasMany(Letter::class, 'parent_letter_id');
+    }
+
+    /**
      * @return HasMany<LetterAttachment, $this>
      */
     public function attachments(): HasMany
@@ -133,6 +162,29 @@ class Letter extends Model
     public function isContentHidden(): bool
     {
         return $this->is_sealed && $this->status->isPending();
+    }
+
+    /**
+     * Resposta endereçada a quem escreveu a carta original. O e-mail dessa pessoa
+     * nunca é mostrado a quem responde.
+     */
+    public function isReplyToParentSender(): bool
+    {
+        return ! $this->is_to_self
+            && $this->parent !== null
+            && $this->recipient_email === $this->parent->sender_email;
+    }
+
+    /**
+     * Como mostrar o destinatário nas telas e e-mails do autor.
+     */
+    public function recipientLabel(): string
+    {
+        if ($this->isReplyToParentSender()) {
+            return $this->recipient_name ?: 'quem escreveu a carta original';
+        }
+
+        return $this->recipient_name ?: $this->recipient_email;
     }
 
     /**

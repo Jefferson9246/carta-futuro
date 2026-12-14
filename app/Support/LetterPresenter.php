@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Letter;
 use App\Models\LetterAttachment;
+use App\Models\LetterGoal;
 use Closure;
 
 /**
@@ -27,7 +28,7 @@ class LetterPresenter
             'status' => $letter->status->value,
             'statusLabel' => $letter->status->label(),
             'isToSelf' => $letter->is_to_self,
-            'recipient' => $letter->recipient_name ?: $letter->recipient_email,
+            'recipient' => $letter->recipientLabel(),
             'isChangeable' => $letter->isChangeable(),
             'canCancel' => $letter->canBeCancelled(),
             'isSealed' => $letter->is_sealed,
@@ -45,6 +46,51 @@ class LetterPresenter
             ...self::summary($letter),
             'body' => $letter->isContentHidden() ? null : $letter->body,
             'attachments' => $letter->isContentHidden() ? [] : self::ownerAttachments($letter),
+            'goals' => $letter->isContentHidden() ? [] : self::goals($letter),
+            'parent' => self::ownLinkedLetter($letter, $letter->parent),
+            'replies' => $letter->replies()->orderBy('deliver_at')->get()
+                ->map(fn (Letter $reply) => self::ownLinkedLetter($letter, $reply))
+                ->filter()
+                ->values()
+                ->all(),
+        ];
+    }
+
+    /**
+     * Metas e previsões, com o resultado marcado na abertura (se houver).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function goals(Letter $letter): array
+    {
+        return $letter->goals
+            ->map(fn (LetterGoal $goal) => [
+                'id' => $goal->id,
+                'text' => $goal->text,
+                'outcome' => $goal->outcome?->value,
+                'outcomeLabel' => $goal->outcome?->label(),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Carta ligada (original ou resposta) que o mesmo usuário pode abrir no painel.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function ownLinkedLetter(Letter $letter, ?Letter $linked): ?array
+    {
+        if (! $linked || $letter->user_id === null || $linked->user_id !== $letter->user_id) {
+            return null;
+        }
+
+        return [
+            'id' => $linked->id,
+            'subject' => $linked->isContentHidden() ? null : $linked->subject,
+            'writtenOn' => $linked->formattedWrittenDate(),
+            'deliveryDate' => $linked->formattedDeliveryDate(),
+            'status' => $linked->status->value,
         ];
     }
 
@@ -91,10 +137,15 @@ class LetterPresenter
             'deliver_on' => $letter->deliver_at->copy()->setTimezone($letter->timezone)->toDateString(),
             'timezone' => $letter->timezone,
             'sender_name' => $letter->sender_name ?? '',
-            'recipient_type' => $letter->is_to_self ? 'self' : 'other',
-            'recipient_email' => $letter->is_to_self ? '' : $letter->recipient_email,
+            'recipient_type' => match (true) {
+                $letter->is_to_self => 'self',
+                $letter->isReplyToParentSender() => 'sender',
+                default => 'other',
+            },
+            'recipient_email' => $letter->is_to_self || $letter->isReplyToParentSender() ? '' : $letter->recipient_email,
             'recipient_name' => $letter->recipient_name ?? '',
             'is_sealed' => $letter->is_sealed,
+            'goals' => $letter->goals->pluck('text')->all(),
             'attachments' => [],
             'remove_attachments' => [],
         ];

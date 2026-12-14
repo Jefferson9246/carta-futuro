@@ -16,6 +16,6 @@ class DatabaseSeederTest extends TestCase
 
         $this->assertDatabaseHas('users', ['email' => 'admin@example.com', 'is_admin' => true]);
         $this->assertTrue(Letter::where('is_sealed', true)->exists());
-        $this->assertTrue(Letter::whereNotNull('open_token_hash')->exists());
+        $this->assertTrue(Letter::whereNotNull('open_token_hash')->has('goals', 3)->exists());
     }
 }

@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Letter;
+use App\Models\LetterGoal;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -34,6 +35,9 @@ class DatabaseSeeder extends Seeder
             'body' => "Se você está lendo isto, deu certo.\n\nLembra do que te preocupava? Espero que tenha passado.",
             'created_at' => now()->subYear(),
         ]);
+        foreach (['Ter aprendido a tocar violão', 'Correr uma meia maratona', 'Ler 20 livros'] as $position => $text) {
+            LetterGoal::factory()->for($delivered)->create(['position' => $position, 'text' => $text]);
+        }
         $this->command?->info('Abrir carta entregue: '.route('letters.open', $delivered->issueOpenToken()));
 
         // Cartas de visitantes

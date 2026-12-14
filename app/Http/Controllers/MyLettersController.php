@@ -54,6 +54,8 @@ class MyLettersController extends Controller
             'letterId' => $letter->id,
             'values' => LetterPresenter::formValues($letter),
             'attachments' => LetterPresenter::ownerAttachments($letter),
+            'canReplyToSender' => $letter->parent && ! $letter->parent->is_to_self,
+            'replySenderName' => $letter->parent?->sender_name,
             'maxYearsAhead' => StoreLetterRequest::MAX_YEARS_AHEAD,
         ]);
     }
