@@ -19,6 +19,7 @@ class DatabaseSeederTest extends TestCase
         $this->assertTrue(Letter::where('is_sealed', true)->exists());
         $this->assertTrue(Letter::where('is_surprise_date', true)->exists());
         $this->assertSame(2, Capsule::count());
+        $this->assertTrue(Letter::where('status', 'failed')->exists());
         $this->assertTrue(Letter::whereNotNull('open_token_hash')->has('goals', 3)->exists());
     }
 }

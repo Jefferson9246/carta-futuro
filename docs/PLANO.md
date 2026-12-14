@@ -116,9 +116,9 @@ Enum PHP para `status`. (As colunas `visibility` e `moderation_status` existiram
 | 7. Abertura na web + carta selada | ✅ Feita | `ef4ceca` |
 | 8. Metas e previsões + resposta ao eu do passado | ✅ Feita | `72e682d` |
 | 9. Data surpresa + mensagem de voz | ✅ Feita | `9c6c8aa` |
-| 10. Cápsula em grupo | ✅ Feita | ver `git log` |
-| 11. Painel administrativo | ⏳ Próxima | |
-| 12. Identidade visual e páginas estáticas | Pendente | |
+| 10. Cápsula em grupo | ✅ Feita | `75519b3` |
+| 11. Painel administrativo | ✅ Feita | `fd7588e` |
+| 12. Identidade visual e páginas estáticas | ⏳ Próxima | |
 | 13. Anti-spam, polimento e testes | Pendente | |
 
 Ferramentas: o projeto tem o **Laravel Boost** (servidor MCP em `.mcp.json`, diretrizes em `AGENTS.md`, importado pelo `CLAUDE.md`).
@@ -171,10 +171,26 @@ Ferramentas: o projeto tem o **Laravel Boost** (servidor MCP em `.mcp.json`, dir
 - Organizador logado gerencia em `/minhas-capsulas/{id}` (listadas no painel); cápsulas de visitante são vinculadas à conta quando o e-mail é verificado.
 - Fora do escopo por enquanto: imagens/voz nas mensagens da cápsula, editar a cápsula depois de criada, lembrete aos participantes antes do prazo.
 
-### Notas para a etapa 11 (painel administrativo)
-- Middleware/gate `admin` (`users.is_admin` já existe). Sem moderação de conteúdo (o mural saiu).
-- Estatísticas agregadas (cartas por status, entregas por mês, cápsulas, taxa de abertura) sem expor texto, assuntos ou e-mails completos.
-- Cartas com falha de entrega: ver `failure_reason` e reenviar (voltar para `scheduled`). Lista de usuários; cápsulas travadas em "abrindo".
+### Como funciona o painel administrativo (etapa 11)
+- `/admin` (middleware `admin` = `EnsureUserIsAdmin`, além de `auth` + `verified`); o item "Administração" só aparece no menu
+  para `is_admin`. Admin de teste: `admin@example.com` / `password`.
+- **Visão geral** (`AdminStats`): números de destaque, entregas por mês (12 meses), cartas por situação, uso dos recursos
+  (selada, surpresa, voz, metas, imagens, respostas, para outra pessoa), resultado das metas e cápsulas. Alerta no topo para
+  cartas que falharam e cápsulas travadas.
+- **Cartas:** só metadados (situação, datas, tentativas, motivo da falha); e-mails mascarados (`Mask::email`); nunca assunto nem
+  texto. Filtro por situação; **Reenviar** volta uma carta `failed` para `scheduled` (sai no próximo minuto).
+- **Cápsulas:** lista sem mensagens; **Tentar abrir de novo** reenfileira cápsula travada em "abrindo".
+- **Usuários:** busca por nome/e-mail, contagem de cartas e cápsulas.
+- Gráficos seguem a skill de dataviz: uma cor (`#d97706`, validada nos modos claro e escuro com o script), tabela alternativa e
+  valor ao passar o mouse/foco. Não foram conferidos visualmente no navegador.
+- Entregas por mês são agrupadas em PHP (funciona em SQLite e MySQL); com muito volume, trocar por agregação no banco.
+
+### Notas para a etapa 12 (identidade visual e páginas estáticas)
+- Decidir o **nome do produto** (hoje "Carta para o Futuro") e a identidade: cores, tipografia, logo/favicon (`public/logo.svg`,
+  `AppLogo*.vue`), e-mails com o mesmo visual.
+- Landing page explicando os diferenciais (abertura com envelope, carta selada, metas, data surpresa, voz, cápsula em grupo).
+- Páginas Sobre, Privacidade (criptografia, o que o admin vê, por quanto tempo guardamos) e Termos.
+- Traduzir as telas de login, cadastro e configurações do starter kit (ainda em inglês).
 
 ### Como os anexos funcionam (etapa 6)
 - Até 5 imagens JPG/PNG/WebP de 5 MB (`LetterAttachment::MAX_PER_LETTER`, `MAX_SIZE_KB`, `ALLOWED_TYPES`); o tipo é verificado pelo
