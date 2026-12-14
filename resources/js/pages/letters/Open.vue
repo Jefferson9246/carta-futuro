@@ -21,6 +21,7 @@ const props = defineProps<{
         wasSealed: boolean;
         openedAt: string | null;
         attachments: LetterAttachmentItem[];
+        voice: LetterAttachmentItem | null;
         goals: LetterGoalItem[];
         inReplyTo: {
             subject: string;
@@ -127,6 +128,13 @@ function open() {
                         {{ letter.body }}
                     </div>
                     <p v-if="letter.senderName" class="mt-10 text-right font-serif text-lg italic">— {{ letter.senderName }}</p>
+
+                    <div v-if="letter.voice" class="mt-10 rounded-xl bg-amber-50 p-4 dark:bg-amber-950/30">
+                        <p class="mb-2 font-serif text-stone-600 dark:text-stone-300">
+                            {{ letter.isToSelf ? 'Ouça a sua voz de quando escreveu esta carta' : 'Uma mensagem de voz junto com a carta' }}
+                        </p>
+                        <audio :src="letter.voice.url" controls preload="metadata" class="w-full" />
+                    </div>
 
                     <AttachmentGallery :attachments="letter.attachments" class="mt-10" />
                 </div>

@@ -33,6 +33,10 @@ class LetterManageController extends Controller
                 'isChangeable' => $letter->isChangeable(),
                 'canCancel' => $letter->canBeCancelled(),
                 'goals' => $letter->isContentHidden() ? [] : LetterPresenter::goals($letter),
+                'voice' => $letter->isContentHidden() ? null : LetterPresenter::voice(
+                    $letter,
+                    fn (LetterAttachment $a) => route('letters.attachments.show', [$token, $a]),
+                ),
                 'attachments' => $letter->isContentHidden() ? [] : LetterPresenter::attachments(
                     $letter,
                     fn (LetterAttachment $a) => route('letters.attachments.show', [$token, $a]),

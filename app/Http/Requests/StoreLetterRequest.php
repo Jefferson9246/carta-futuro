@@ -6,7 +6,9 @@ use App\Enums\LetterStatus;
 use App\Models\Letter;
 use App\Models\LetterAttachment;
 use App\Models\LetterGoal;
+use App\Support\DeliverySchedule;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -29,11 +31,27 @@ class StoreLetterRequest extends FormRequest
         $timezone = $this->validTimezone();
         $tomorrow = CarbonImmutable::now($timezone)->addDay()->toDateString();
         $maxDate = CarbonImmutable::now($timezone)->addYears(self::MAX_YEARS_AHEAD)->toDateString();
+        $surprise = $this->input('date_mode') === 'surprise';
 
         return [
             'subject' => ['required', 'string', 'max:150'],
             'body' => ['required', 'string', 'min:10', 'max:20000'],
-            'deliver_on' => ['required', 'date_format:Y-m-d', "after_or_equal:{$tomorrow}", "before_or_equal:{$maxDate}"],
+            'date_mode' => ['nullable', Rule::in(['exact', 'surprise'])],
+            'deliver_on' => [Rule::requiredIf(! $surprise), 'nullable', 'date_format:Y-m-d', "after_or_equal:{$tomorrow}", "before_or_equal:{$maxDate}"],
+            // Data surpresa: o dia é sorteado entre as duas datas.
+            'deliver_from' => [Rule::requiredIf($surprise), 'nullable', 'date_format:Y-m-d', "after_or_equal:{$tomorrow}", "before_or_equal:{$maxDate}"],
+            'deliver_until' => [
+                Rule::requiredIf($surprise), 'nullable', 'date_format:Y-m-d', "before_or_equal:{$maxDate}",
+                function (string $attribute, mixed $value, Closure $fail) use ($surprise) {
+                    $from = $this->input('deliver_from');
+                    if (! $surprise || ! is_string($value) || ! is_string($from) || ! $this->isDate($from) || ! $this->isDate($value)) {
+                        return;
+                    }
+                    if (CarbonImmutable::parse($from)->addDays(DeliverySchedule::MIN_SURPRISE_DAYS)->gt(CarbonImmutable::parse($value))) {
+                        $fail('Para ser surpresa, o intervalo precisa ter pelo menos '.DeliverySchedule::MIN_SURPRISE_DAYS.' dias.');
+                    }
+                },
+            ],
             'timezone' => ['required', 'timezone:all'],
 
             // Visitantes informam o próprio e-mail; usuários logados usam o da conta.
@@ -48,6 +66,9 @@ class StoreLetterRequest extends FormRequest
 
             'goals' => ['nullable', 'array', 'max:'.LetterGoal::MAX_PER_LETTER],
             'goals.*' => ['nullable', 'string', 'max:'.LetterGoal::MAX_LENGTH],
+
+            // Mensagem de voz gravada no navegador (tipo verificado pelo conteúdo).
+            'voice' => ['nullable', 'bail', 'file', 'mimetypes:'.implode(',', LetterAttachment::VOICE_MIME_TYPES), 'max:'.LetterAttachment::MAX_VOICE_KB],
 
             // Link de leitura da carta que está sendo respondida.
             'reply_token' => ['nullable', 'string', 'max:100'],
@@ -83,6 +104,13 @@ class StoreLetterRequest extends FormRequest
             'attachments.*.image' => 'Envie apenas imagens JPG, PNG ou WebP.',
             'attachments.*.mimes' => 'Envie apenas imagens JPG, PNG ou WebP.',
             'attachments.*.max' => 'Cada imagem pode ter no máximo '.(LetterAttachment::MAX_SIZE_KB / 1024).' MB.',
+            'deliver_from.after_or_equal' => 'O intervalo precisa começar a partir de amanhã.',
+            'deliver_from.before_or_equal' => 'A data pode ser no máximo daqui a '.self::MAX_YEARS_AHEAD.' anos.',
+            'deliver_until.before_or_equal' => 'A data pode ser no máximo daqui a '.self::MAX_YEARS_AHEAD.' anos.',
+            'voice.uploaded' => 'Não foi possível enviar o áudio. Tente uma gravação mais curta.',
+            'voice.file' => 'Não foi possível enviar o áudio.',
+            'voice.mimetypes' => 'O áudio precisa estar em WebM, Ogg, MP4 ou MP3.',
+            'voice.max' => 'O áudio pode ter no máximo '.(LetterAttachment::MAX_VOICE_KB / 1024).' MB.',
             'goals.max' => 'Escreva no máximo :max metas.',
             'goals.*.max' => 'Cada meta pode ter no máximo :max caracteres.',
             'website.prohibited' => 'Não foi possível enviar a carta.',
@@ -121,6 +149,11 @@ class StoreLetterRequest extends FormRequest
         $parent = $this->replyParent();
 
         return $parent && ! $parent->is_to_self ? ['self', 'other', 'sender'] : ['self', 'other'];
+    }
+
+    private function isDate(string $value): bool
+    {
+        return CarbonImmutable::canBeCreatedFromFormat($value, 'Y-m-d');
     }
 
     private function validTimezone(): string

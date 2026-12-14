@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 class Letter extends Model
@@ -32,6 +33,9 @@ class Letter extends Model
         'body',
         'is_sealed',
         'deliver_at',
+        'is_surprise_date',
+        'surprise_from',
+        'surprise_until',
         'timezone',
         'status',
         'confirmed_at',
@@ -61,6 +65,9 @@ class Letter extends Model
             'is_sealed' => 'boolean',
             'opened_at' => 'datetime',
             'deliver_at' => 'datetime',
+            'is_surprise_date' => 'boolean',
+            'surprise_from' => 'date',
+            'surprise_until' => 'date',
             'confirmed_at' => 'datetime',
             'delivered_at' => 'datetime',
             'attempts' => 'integer',
@@ -114,11 +121,29 @@ class Letter extends Model
     }
 
     /**
+     * Todos os anexos (imagens e mensagem de voz).
+     *
      * @return HasMany<LetterAttachment, $this>
      */
     public function attachments(): HasMany
     {
         return $this->hasMany(LetterAttachment::class);
+    }
+
+    /**
+     * @return HasMany<LetterAttachment, $this>
+     */
+    public function images(): HasMany
+    {
+        return $this->attachments()->where('kind', LetterAttachment::KIND_IMAGE);
+    }
+
+    /**
+     * @return HasMany<LetterAttachment, $this>
+     */
+    public function voiceMessages(): HasMany
+    {
+        return $this->attachments()->where('kind', LetterAttachment::KIND_AUDIO);
     }
 
     /**
@@ -134,12 +159,28 @@ class Letter extends Model
 
     /**
      * Data de entrega no fuso do autor, ex.: "14 de dezembro de 2027".
+     * Data surpresa ainda a caminho: "algum dia entre … e …" (o dia sorteado não é revelado).
      */
     public function formattedDeliveryDate(): string
     {
-        return $this->deliver_at->copy()->setTimezone($this->timezone)
-            ->locale('pt_BR')
-            ->translatedFormat('j \d\e F \d\e Y');
+        if ($this->isDeliveryDateHidden()) {
+            return 'algum dia entre '.self::formatDate($this->surprise_from).' e '.self::formatDate($this->surprise_until);
+        }
+
+        return self::formatDate($this->deliver_at->copy()->setTimezone($this->timezone));
+    }
+
+    /**
+     * Data surpresa ainda não entregue: o dia sorteado fica em segredo até para o autor.
+     */
+    public function isDeliveryDateHidden(): bool
+    {
+        return $this->is_surprise_date && $this->status->isPending();
+    }
+
+    private static function formatDate(\DateTimeInterface $date): string
+    {
+        return Carbon::instance($date)->locale('pt_BR')->translatedFormat('j \d\e F \d\e Y');
     }
 
     /**

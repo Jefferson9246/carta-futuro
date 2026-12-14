@@ -10,6 +10,7 @@ const props = defineProps<{
     letterId: string;
     values: LetterFormData;
     attachments: LetterAttachmentItem[];
+    voice: LetterAttachmentItem | null;
     canReplyToSender: boolean;
     replySenderName: string | null;
     maxYearsAhead: number;
@@ -43,6 +44,7 @@ const submit = () => {
                 :form="form"
                 :max-years-ahead="maxYearsAhead"
                 :existing-attachments="attachments"
+                :existing-voice="voice"
                 :can-reply-to-sender="canReplyToSender"
                 :reply-sender-name="replySenderName"
             />

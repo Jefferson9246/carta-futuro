@@ -2,11 +2,12 @@
 import InputError from '@/components/InputError.vue';
 import AttachmentPicker from '@/components/letters/AttachmentPicker.vue';
 import GoalsEditor from '@/components/letters/GoalsEditor.vue';
+import VoiceRecorder from '@/components/letters/VoiceRecorder.vue';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { LetterAttachmentItem, LetterFormData } from '@/types';
 import type { InertiaForm } from '@inertiajs/vue3';
-import { Lock } from 'lucide-vue-next';
+import { Lock, Sparkles } from 'lucide-vue-next';
 
 /**
  * Campos do formulário de carta, usados na página inicial e na edição.
@@ -16,6 +17,7 @@ const props = defineProps<{
     form: InertiaForm<LetterFormData>;
     maxYearsAhead: number;
     existingAttachments?: LetterAttachmentItem[];
+    existingVoice?: LetterAttachmentItem | null;
     /** Ao responder uma carta recebida de outra pessoa: nome dela, para a opção "para quem me escreveu". */
     replySenderName?: string | null;
     /** true quando a resposta pode ir para quem escreveu a carta original. */
@@ -51,6 +53,26 @@ const presets = [
     { label: '10 anos', months: 120 },
 ];
 
+const surpriseRanges = [
+    { label: 'Entre 6 meses e 1 ano', from: 6, until: 12 },
+    { label: 'Entre 1 e 3 anos', from: 12, until: 36 },
+    { label: 'Entre 3 e 5 anos', from: 36, until: 60 },
+    { label: 'Entre 5 e 10 anos', from: 60, until: 120 },
+];
+
+function setRange(fromMonths: number, untilMonths: number) {
+    props.form.deliver_from = addMonths(fromMonths);
+    props.form.deliver_until = addMonths(untilMonths);
+}
+
+const pillClass = (active: boolean) =>
+    [
+        'rounded-full border px-3 py-1 text-xs transition',
+        active
+            ? 'border-amber-600 bg-amber-50 text-amber-800 dark:border-amber-400 dark:bg-amber-950/40 dark:text-amber-200'
+            : 'border-stone-300 hover:border-stone-400 dark:border-stone-700',
+    ].join(' ');
+
 const choiceClass = (active: boolean) =>
     [
         'flex-1 rounded-lg border px-4 py-3 text-left text-sm transition',
@@ -83,29 +105,85 @@ const choiceClass = (active: boolean) =>
 
     <GoalsEditor :form="form" />
 
+    <VoiceRecorder :form="form" :existing="existingVoice" />
+
     <AttachmentPicker :form="form" :existing="existingAttachments" />
 
-    <div class="grid gap-2">
-        <Label for="deliver_on">Entregar em</Label>
-        <div class="flex flex-wrap gap-2">
-            <button
-                v-for="preset in presets"
-                :key="preset.months"
-                type="button"
-                class="rounded-full border px-3 py-1 text-xs transition"
-                :class="
-                    form.deliver_on === addMonths(preset.months)
-                        ? 'border-amber-600 bg-amber-50 text-amber-800 dark:border-amber-400 dark:bg-amber-950/40 dark:text-amber-200'
-                        : 'border-stone-300 hover:border-stone-400 dark:border-stone-700'
-                "
-                @click="form.deliver_on = addMonths(preset.months)"
-            >
-                {{ preset.label }}
-            </button>
+    <div class="grid gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <Label :for="form.date_mode === 'surprise' ? 'deliver_from' : 'deliver_on'">Quando entregar?</Label>
+            <div class="flex rounded-lg border border-stone-300 p-0.5 text-xs dark:border-stone-700" role="tablist">
+                <button
+                    type="button"
+                    role="tab"
+                    class="rounded-md px-3 py-1 transition"
+                    :class="form.date_mode !== 'surprise' ? 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200' : 'text-stone-500'"
+                    :aria-selected="form.date_mode !== 'surprise'"
+                    @click="form.date_mode = 'exact'"
+                >
+                    Data exata
+                </button>
+                <button
+                    type="button"
+                    role="tab"
+                    class="flex items-center gap-1 rounded-md px-3 py-1 transition"
+                    :class="form.date_mode === 'surprise' ? 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200' : 'text-stone-500'"
+                    :aria-selected="form.date_mode === 'surprise'"
+                    @click="form.date_mode = 'surprise'"
+                >
+                    <Sparkles class="size-3.5" /> Surpresa
+                </button>
+            </div>
         </div>
-        <Input id="deliver_on" v-model="form.deliver_on" type="date" :min="tomorrow" :max="maxDate" required class="w-48" />
+
+        <template v-if="form.date_mode !== 'surprise'">
+            <div class="flex flex-wrap gap-2">
+                <button
+                    v-for="preset in presets"
+                    :key="preset.months"
+                    type="button"
+                    :class="pillClass(form.deliver_on === addMonths(preset.months))"
+                    @click="form.deliver_on = addMonths(preset.months)"
+                >
+                    {{ preset.label }}
+                </button>
+            </div>
+            <Input id="deliver_on" v-model="form.deliver_on" type="date" :min="tomorrow" :max="maxDate" required class="w-48" />
+            <InputError :message="form.errors.deliver_on" />
+        </template>
+
+        <template v-else>
+            <p class="text-xs text-stone-500">Sorteamos um dia dentro do intervalo. Nem você vai saber quando a carta chega.</p>
+            <div class="flex flex-wrap gap-2">
+                <button
+                    v-for="range in surpriseRanges"
+                    :key="range.label"
+                    type="button"
+                    :class="pillClass(form.deliver_from === addMonths(range.from) && form.deliver_until === addMonths(range.until))"
+                    @click="setRange(range.from, range.until)"
+                >
+                    {{ range.label }}
+                </button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-sm">
+                <span class="text-stone-500">Entre</span>
+                <Input id="deliver_from" v-model="form.deliver_from" type="date" :min="tomorrow" :max="maxDate" required class="w-44" />
+                <span class="text-stone-500">e</span>
+                <Input
+                    id="deliver_until"
+                    v-model="form.deliver_until"
+                    type="date"
+                    :min="form.deliver_from || tomorrow"
+                    :max="maxDate"
+                    required
+                    class="w-44"
+                />
+            </div>
+            <InputError :message="form.errors.deliver_from || form.errors.deliver_until" />
+        </template>
+
         <p class="text-xs text-stone-500">Entregamos às 9h no fuso {{ form.timezone }}.</p>
-        <InputError :message="form.errors.deliver_on || form.errors.timezone" />
+        <InputError :message="form.errors.timezone" />
     </div>
 
     <fieldset class="grid gap-2">

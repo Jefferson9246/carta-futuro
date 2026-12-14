@@ -29,7 +29,11 @@ class MyLettersController extends Controller
         [$pending, $past] = $letters->partition(fn (Letter $letter) => in_array($letter->status, $upcoming, true));
 
         return Inertia::render('Dashboard', [
-            'upcoming' => $pending->map(LetterPresenter::summary(...))->values(),
+            // Data surpresa ordena pelo início do intervalo, para a posição não denunciar o dia sorteado.
+            'upcoming' => $pending
+                ->sortBy(fn (Letter $l) => $l->isDeliveryDateHidden() ? $l->surprise_from->toDateString() : $l->deliver_at->toDateString())
+                ->map(LetterPresenter::summary(...))
+                ->values(),
             'past' => $past->sortByDesc('deliver_at')->map(LetterPresenter::summary(...))->values(),
         ]);
     }
@@ -54,6 +58,7 @@ class MyLettersController extends Controller
             'letterId' => $letter->id,
             'values' => LetterPresenter::formValues($letter),
             'attachments' => LetterPresenter::ownerAttachments($letter),
+            'voice' => LetterPresenter::ownerVoice($letter),
             'canReplyToSender' => $letter->parent && ! $letter->parent->is_to_self,
             'replySenderName' => $letter->parent?->sender_name,
             'maxYearsAhead' => StoreLetterRequest::MAX_YEARS_AHEAD,

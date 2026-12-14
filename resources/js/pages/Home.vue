@@ -27,7 +27,10 @@ const oneYearFromNow = (() => {
 const form = useForm<LetterFormData>({
     subject: props.replyTo ? `Re: ${props.replyTo.subject}`.slice(0, 150) : '',
     body: '',
+    date_mode: 'exact',
     deliver_on: oneYearFromNow,
+    deliver_from: '',
+    deliver_until: '',
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Sao_Paulo',
     sender_email: props.replyTo?.readerEmail ?? '',
     sender_name: props.replyTo?.readerName ?? '',
@@ -38,6 +41,7 @@ const form = useForm<LetterFormData>({
     goals: [],
     reply_token: props.replyTo?.token,
     attachments: [],
+    voice: null,
     website: '',
 });
 

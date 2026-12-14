@@ -49,7 +49,7 @@ export interface LetterSummary {
     /** null quando a carta está selada e ainda não foi entregue. */
     subject: string | null;
     deliveryDate: string;
-    deliverAt: string;
+    isSurpriseDate: boolean;
     createdAt: string;
     status: LetterStatus;
     statusLabel: string;
@@ -66,6 +66,7 @@ export interface LetterAttachmentItem {
     id: number;
     name: string;
     size: number;
+    mime: string;
     url: string;
 }
 
@@ -90,6 +91,7 @@ export interface LinkedLetter {
 export interface LetterDetail extends LetterSummary {
     body: string | null;
     attachments: LetterAttachmentItem[];
+    voice: LetterAttachmentItem | null;
     goals: LetterGoalItem[];
     parent: LinkedLetter | null;
     replies: LinkedLetter[];
@@ -111,7 +113,10 @@ export interface ReplyTo {
 export interface LetterFormData {
     subject: string;
     body: string;
+    date_mode: 'exact' | 'surprise';
     deliver_on: string;
+    deliver_from: string;
+    deliver_until: string;
     timezone: string;
     sender_email?: string;
     sender_name: string;
@@ -122,6 +127,7 @@ export interface LetterFormData {
     goals: string[];
     reply_token?: string;
     attachments: File[];
+    voice: File | null;
     remove_attachments?: number[];
     website?: string;
 }

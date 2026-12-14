@@ -6,20 +6,18 @@ use App\Enums\LetterStatus;
 use App\Mail\ConfirmLetterMail;
 use App\Mail\LetterScheduledMail;
 use App\Models\Letter;
+use App\Models\LetterAttachment;
 use App\Models\User;
-use Carbon\CarbonImmutable;
+use App\Support\DeliverySchedule;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 
 class CreateLetter
 {
     public function __construct(
-        private AttachLetterImages $attachImages,
+        private AttachLetterFiles $attachFiles,
         private SyncLetterGoals $syncGoals,
     ) {}
-
-    /** Horário local em que as cartas são entregues. */
-    public const DELIVERY_TIME = '09:00';
 
     /** Validade do link de confirmação enviado a visitantes. */
     public const CONFIRMATION_HOURS = 48;
@@ -47,14 +45,18 @@ class CreateLetter
             'subject' => $data['subject'],
             'body' => $data['body'],
             'is_sealed' => (bool) ($data['is_sealed'] ?? false),
-            'deliver_at' => CarbonImmutable::parse($data['deliver_on'].' '.self::DELIVERY_TIME, $data['timezone'])->utc(),
+            ...DeliverySchedule::attributes($data),
             'timezone' => $data['timezone'],
             'status' => $trusted ? LetterStatus::Scheduled : LetterStatus::AwaitingConfirmation,
             'confirmed_at' => $trusted ? now() : null,
         ]);
 
-        $this->attachImages->handle($letter, $data['attachments'] ?? []);
+        $this->attachFiles->handle($letter, $data['attachments'] ?? []);
         $this->syncGoals->handle($letter, $data['goals'] ?? []);
+
+        if (isset($data['voice'])) {
+            $this->attachFiles->handle($letter, [$data['voice']], LetterAttachment::KIND_AUDIO);
+        }
 
         if ($trusted) {
             $token = $letter->issueManageToken();

@@ -42,6 +42,10 @@ class LetterOpenController extends Controller
                     $letter,
                     fn (LetterAttachment $a) => route('letters.open.attachment', [$token, $a]),
                 ),
+                'voice' => LetterPresenter::voice(
+                    $letter,
+                    fn (LetterAttachment $a) => route('letters.open.attachment', [$token, $a]),
+                ),
                 'goals' => LetterPresenter::goals($letter),
                 'inReplyTo' => $this->visibleParent($letter),
             ],

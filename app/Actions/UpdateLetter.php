@@ -3,12 +3,13 @@
 namespace App\Actions;
 
 use App\Models\Letter;
-use Carbon\CarbonImmutable;
+use App\Models\LetterAttachment;
+use App\Support\DeliverySchedule;
 
 class UpdateLetter
 {
     public function __construct(
-        private AttachLetterImages $attachImages,
+        private AttachLetterFiles $attachFiles,
         private SyncLetterGoals $syncGoals,
     ) {}
 
@@ -25,7 +26,7 @@ class UpdateLetter
             // Dá para selar na edição; o contrário não, porque carta selada não é editável.
             'is_sealed' => (bool) ($data['is_sealed'] ?? false),
             'sender_name' => $data['sender_name'] ?? null,
-            'deliver_at' => CarbonImmutable::parse($data['deliver_on'].' '.CreateLetter::DELIVERY_TIME, $data['timezone'])->utc(),
+            ...DeliverySchedule::attributes($data, $letter),
             'timezone' => $data['timezone'],
             'is_to_self' => $data['recipient_type'] === 'self',
             'recipient_email' => $recipientEmail,
@@ -39,8 +40,14 @@ class UpdateLetter
             $letter->attachments()->whereIn('id', $data['remove_attachments'])->get()->each->delete();
         }
 
-        $this->attachImages->handle($letter, $data['attachments'] ?? []);
+        $this->attachFiles->handle($letter, $data['attachments'] ?? []);
         $this->syncGoals->handle($letter, $data['goals'] ?? []);
+
+        // Nova gravação substitui a anterior (uma mensagem de voz por carta).
+        if (isset($data['voice'])) {
+            $letter->voiceMessages()->get()->each->delete();
+            $this->attachFiles->handle($letter, [$data['voice']], LetterAttachment::KIND_AUDIO);
+        }
 
         return $letter;
     }

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { BreadcrumbItem, LetterDetail, SharedData } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
-import { CalendarCheck, CornerDownRight, Lock, MailOpen, Pencil, Reply } from 'lucide-vue-next';
+import { CalendarCheck, CornerDownRight, Lock, MailOpen, Pencil, Reply, Sparkles } from 'lucide-vue-next';
 
 const props = defineProps<{
     letter: LetterDetail;
@@ -56,6 +56,12 @@ const schedule = () => action.post(route('my-letters.confirm', props.letter.id),
                     <span v-if="letter.isSealed" class="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs">
                         <Lock class="size-3" /> Selada
                     </span>
+                    <span
+                        v-if="letter.isSurpriseDate && letter.status !== 'delivered'"
+                        class="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs"
+                    >
+                        <Sparkles class="size-3" /> Data surpresa
+                    </span>
                     <span v-if="letter.openedAt" class="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-xs">
                         <MailOpen class="size-3" /> Aberta em {{ new Date(letter.openedAt).toLocaleDateString('pt-BR') }}
                     </span>
@@ -74,6 +80,11 @@ const schedule = () => action.post(route('my-letters.confirm', props.letter.id),
                 <p v-else class="mt-6 rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
                     Você selou esta carta. O conteúdo fica guardado, sem que ninguém possa ler, até a data de entrega.
                 </p>
+
+                <div v-if="letter.voice" class="mt-6 grid gap-1">
+                    <span class="text-sm text-muted-foreground">Mensagem de voz</span>
+                    <audio :src="letter.voice.url" controls preload="none" class="w-full" />
+                </div>
 
                 <AttachmentGallery :attachments="letter.attachments" class="mt-6" />
 

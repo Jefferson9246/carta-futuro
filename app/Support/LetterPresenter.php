@@ -23,7 +23,7 @@ class LetterPresenter
             // Carta selada a caminho: nem o assunto aparece.
             'subject' => $letter->isContentHidden() ? null : $letter->subject,
             'deliveryDate' => $letter->formattedDeliveryDate(),
-            'deliverAt' => $letter->deliver_at->toIso8601String(),
+            'isSurpriseDate' => $letter->is_surprise_date,
             'createdAt' => $letter->created_at->toIso8601String(),
             'status' => $letter->status->value,
             'statusLabel' => $letter->status->label(),
@@ -46,6 +46,7 @@ class LetterPresenter
             ...self::summary($letter),
             'body' => $letter->isContentHidden() ? null : $letter->body,
             'attachments' => $letter->isContentHidden() ? [] : self::ownerAttachments($letter),
+            'voice' => $letter->isContentHidden() ? null : self::ownerVoice($letter),
             'goals' => $letter->isContentHidden() ? [] : self::goals($letter),
             'parent' => self::ownLinkedLetter($letter, $letter->parent),
             'replies' => $letter->replies()->orderBy('deliver_at')->get()
@@ -113,15 +114,49 @@ class LetterPresenter
     public static function attachments(Letter $letter, Closure $url): array
     {
         return $letter->attachments
+            ->where('kind', LetterAttachment::KIND_IMAGE)
             ->sortBy('id')
-            ->map(fn (LetterAttachment $a) => [
-                'id' => $a->id,
-                'name' => $a->original_name,
-                'size' => $a->size,
-                'url' => $url($a),
-            ])
+            ->map(fn (LetterAttachment $a) => self::attachmentItem($a, $url))
             ->values()
             ->all();
+    }
+
+    /**
+     * Mensagem de voz da carta (no máximo uma).
+     *
+     * @param  Closure(LetterAttachment): string  $url
+     * @return array<string, mixed>|null
+     */
+    public static function voice(Letter $letter, Closure $url): ?array
+    {
+        $voice = $letter->attachments->firstWhere('kind', LetterAttachment::KIND_AUDIO);
+
+        return $voice ? self::attachmentItem($voice, $url) : null;
+    }
+
+    /**
+     * Mensagem de voz com URL para o dono logado.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function ownerVoice(Letter $letter): ?array
+    {
+        return self::voice($letter, fn (LetterAttachment $a) => route('my-letters.attachments.show', [$letter, $a]));
+    }
+
+    /**
+     * @param  Closure(LetterAttachment): string  $url
+     * @return array<string, mixed>
+     */
+    private static function attachmentItem(LetterAttachment $attachment, Closure $url): array
+    {
+        return [
+            'id' => $attachment->id,
+            'name' => $attachment->original_name,
+            'size' => $attachment->size,
+            'mime' => $attachment->mime,
+            'url' => $url($attachment),
+        ];
     }
 
     /**
@@ -134,7 +169,11 @@ class LetterPresenter
         return [
             'subject' => $letter->subject,
             'body' => $letter->body,
-            'deliver_on' => $letter->deliver_at->copy()->setTimezone($letter->timezone)->toDateString(),
+            'date_mode' => $letter->is_surprise_date ? 'surprise' : 'exact',
+            // Na data surpresa, o dia sorteado não vai para o formulário.
+            'deliver_on' => $letter->is_surprise_date ? '' : $letter->deliver_at->copy()->setTimezone($letter->timezone)->toDateString(),
+            'deliver_from' => $letter->surprise_from?->toDateString() ?? '',
+            'deliver_until' => $letter->surprise_until?->toDateString() ?? '',
             'timezone' => $letter->timezone,
             'sender_name' => $letter->sender_name ?? '',
             'recipient_type' => match (true) {
@@ -147,6 +186,7 @@ class LetterPresenter
             'is_sealed' => $letter->is_sealed,
             'goals' => $letter->goals->pluck('text')->all(),
             'attachments' => [],
+            'voice' => null,
             'remove_attachments' => [],
         ];
     }

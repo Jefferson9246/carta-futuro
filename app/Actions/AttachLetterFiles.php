@@ -7,15 +7,16 @@ use App\Models\LetterAttachment;
 use Illuminate\Http\UploadedFile;
 use RuntimeException;
 
-class AttachLetterImages
+class AttachLetterFiles
 {
     /**
-     * Guarda as imagens no disco privado e registra os anexos da carta.
+     * Guarda os arquivos no disco privado e registra os anexos da carta.
      * Os arquivos já chegam validados (tipo real e tamanho) pelo FormRequest.
      *
      * @param  array<int, UploadedFile>  $files
+     * @param  string  $kind  LetterAttachment::KIND_IMAGE ou KIND_AUDIO
      */
-    public function handle(Letter $letter, array $files): void
+    public function handle(Letter $letter, array $files, string $kind = LetterAttachment::KIND_IMAGE): void
     {
         foreach ($files as $file) {
             $path = $file->store("letters/{$letter->id}", LetterAttachment::DISK);
@@ -25,6 +26,7 @@ class AttachLetterImages
             }
 
             $letter->attachments()->create([
+                'kind' => $kind,
                 'disk' => LetterAttachment::DISK,
                 'path' => $path,
                 'original_name' => $this->cleanName($file->getClientOriginalName()),

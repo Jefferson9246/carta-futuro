@@ -114,9 +114,9 @@ Enum PHP para `status`. (As colunas `visibility` e `moderation_status` existiram
 | Revisão do roadmap: mural removido, diferenciais adicionados | ✅ Feita | `208de82` |
 | 6. Anexos de imagem | ✅ Feita | `0476b91` |
 | 7. Abertura na web + carta selada | ✅ Feita | `ef4ceca` |
-| 8. Metas e previsões + resposta ao eu do passado | ✅ Feita | ver `git log` |
-| 9. Data surpresa + mensagem de voz | ⏳ Próxima | |
-| 10. Cápsula em grupo | Pendente | |
+| 8. Metas e previsões + resposta ao eu do passado | ✅ Feita | `72e682d` |
+| 9. Data surpresa + mensagem de voz | ✅ Feita | ver `git log` |
+| 10. Cápsula em grupo | ⏳ Próxima | |
 | 11. Painel administrativo | Pendente | |
 | 12. Identidade visual e páginas estáticas | Pendente | |
 | 13. Anti-spam, polimento e testes | Pendente | |
@@ -147,12 +147,23 @@ Ferramentas: o projeto tem o **Laravel Boost** (servidor MCP em `.mcp.json`, dir
 - Na abertura de uma resposta, a carta original aparece (recolhida) só se o destinatário da resposta for o autor ou o destinatário
   da original. No painel, original e respostas do mesmo usuário ficam ligadas.
 
-### Notas para a etapa 9 (data surpresa + mensagem de voz)
-- Data surpresa: campos `deliver_from`/`deliver_until` no formulário; o servidor sorteia `deliver_at` e grava `is_surprise_date`.
-  Painel, gerenciamento e e-mails mostram "entre X e Y" em vez da data (`formattedDeliveryDate` precisa respeitar isso).
-- Voz: `MediaRecorder` no navegador (webm/ogg; Safari grava mp4), até 3 min e ~10 MB. Reaproveitar `letter_attachments`
-  com um campo `kind` (image/audio) ou tabela própria; validar MIME real no servidor (`audio/webm`, `audio/ogg`, `audio/mp4`).
-  Tocar na `Open.vue`; esconder em carta selada.
+### Como funcionam a data surpresa e a voz (etapa 9)
+- **Data surpresa:** `date_mode = surprise` + `deliver_from`/`deliver_until` (mínimo de 14 dias de intervalo). `DeliverySchedule`
+  sorteia o dia (`random_int`, inclusive) e grava `is_surprise_date`, `surprise_from`, `surprise_until`. Na edição, o dia sorteado
+  só muda se o intervalo (ou o fuso) mudar. Enquanto `isDeliveryDateHidden()`, `formattedDeliveryDate()` devolve
+  "algum dia entre … e …" em todas as telas e e-mails; o presenter não manda mais `deliverAt` e o painel ordena pelo início do intervalo.
+- **Voz:** `VoiceRecorder.vue` grava com MediaRecorder (Opus em WebM/Ogg, MP4 no Safari; 48 kbps, até 3 min ≈ 1 MB).
+  Vai como `voice` e vira `LetterAttachment` com `kind = audio` (`Letter::voiceMessages()`; imagens em `Letter::images()`).
+  MIME real conferido contra `LetterAttachment::VOICE_MIME_TYPES` (WebM/MP4 de áudio aparecem como `video/*`). Uma por carta:
+  gravar outra na edição substitui a anterior. Tocada no painel, no gerenciamento e na `Open.vue`; escondida em carta selada.
+- Limitação: as rotas de anexo não suportam *range requests*, então arrastar a barra do áudio pode não funcionar em todo navegador.
+
+### Notas para a etapa 10 (cápsula em grupo)
+- Tabelas `capsules` (título, organizador, `opens_at`, `contributions_close_at`, fuso, `invite_token_hash`, status) e
+  `capsule_contributions` (nome, e-mail confirmado, texto criptografado, voz/imagem opcionais reaproveitando a lógica de anexos).
+- Fluxo: organizador cria (conta ou e-mail confirmado) → link de convite → cada pessoa contribui e confirma o e-mail →
+  na data, todos os participantes recebem um aviso com link próprio para a página da cápsula (todas as mensagens, com o envelope).
+- Decidir: organizador pode remover contribuições? Participantes veem quem mais participou antes da abertura?
 
 ### Como os anexos funcionam (etapa 6)
 - Até 5 imagens JPG/PNG/WebP de 5 MB (`LetterAttachment::MAX_PER_LETTER`, `MAX_SIZE_KB`, `ALLOWED_TYPES`); o tipo é verificado pelo
@@ -165,7 +176,7 @@ Ferramentas: o projeto tem o **Laravel Boost** (servidor MCP em `.mcp.json`, dir
   Para testar uploads grandes em dev, subir para `upload_max_filesize=6M` e `post_max_size=40M` (em produção também).
   Acima de `post_max_size` o Laravel responde 413 sem mensagem amigável (tratar na etapa 13).
 - A extensão GD não está ativa (não é usada; os testes de anexo usam PNG real embutido).
-- O ESLint acusa `vue/no-mutating-props` em `LetterFormFields.vue`/`AttachmentPicker.vue` (o form do Inertia é passado como prop).
+- O ESLint acusa `vue/no-mutating-props` nos componentes de formulário (`LetterFormFields`, `AttachmentPicker`, `GoalsEditor`, `VoiceRecorder`) (o form do Inertia é passado como prop).
   Padrão herdado da etapa 3; resolver com `defineModel` ou desativando a regra para esses componentes.
 - MySQL não está instalado: o desenvolvimento usa SQLite. E-mails vão para `storage/logs/laravel.log` (instalar Mailpit).
 - Telas de login, cadastro e configurações ainda em inglês (etapa 9/10).

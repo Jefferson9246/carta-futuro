@@ -21,6 +21,7 @@ const props = defineProps<{
         canCancel: boolean;
         attachments: LetterAttachmentItem[];
         goals: LetterGoalItem[];
+        voice: LetterAttachmentItem | null;
     };
 }>();
 
@@ -67,6 +68,11 @@ const removeAttachment = (attachment: LetterAttachmentItem) => {
                 <p v-else class="mt-6 rounded-lg border border-dashed border-stone-300 p-6 text-center text-sm text-stone-500 dark:border-stone-700">
                     Você selou esta carta. O conteúdo fica guardado, sem que ninguém possa ler, até a data de entrega.
                 </p>
+
+                <div v-if="letter.voice" class="mt-6 grid gap-1">
+                    <span class="text-sm text-stone-500">Mensagem de voz</span>
+                    <audio :src="letter.voice.url" controls preload="none" class="w-full" />
+                </div>
 
                 <AttachmentGallery
                     :attachments="letter.attachments"

@@ -61,7 +61,7 @@ class UpdateLetterRequest extends StoreLetterRequest
                 /** @var Letter $letter */
                 $letter = $this->route('letter');
 
-                $kept = $letter->attachments()
+                $kept = $letter->images()
                     ->whereNotIn('id', (array) $this->input('remove_attachments', []))
                     ->count();
                 $added = count((array) $this->file('attachments', []));

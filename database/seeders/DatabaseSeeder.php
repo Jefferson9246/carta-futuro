@@ -28,6 +28,12 @@ class DatabaseSeeder extends Seeder
         Letter::factory()->forUser($user)->scheduled()->count(2)->create();
         Letter::factory()->forUser($user)->scheduled()->toSomeoneElse()->create();
         Letter::factory()->forUser($user)->scheduled()->create(['is_sealed' => true]);
+        Letter::factory()->forUser($user)->scheduled()->create([
+            'is_surprise_date' => true,
+            'surprise_from' => now()->addYear()->toDateString(),
+            'surprise_until' => now()->addYears(3)->toDateString(),
+            'deliver_at' => now()->addYears(2),
+        ]);
 
         // Carta entregue com link de abertura, para testar a página do envelope.
         $delivered = Letter::factory()->forUser($user)->delivered()->create([
