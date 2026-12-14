@@ -30,4 +30,12 @@ enum LetterStatus: string
     {
         return in_array($this, [self::AwaitingConfirmation, self::Scheduled], true);
     }
+
+    /**
+     * A carta ainda está a caminho (não foi entregue, não falhou, não foi cancelada).
+     */
+    public function isPending(): bool
+    {
+        return in_array($this, [self::AwaitingConfirmation, self::Scheduled, self::Sending], true);
+    }
 }

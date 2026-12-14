@@ -33,6 +33,7 @@ const form = useForm<LetterFormData>({
     recipient_type: 'self',
     recipient_email: '',
     recipient_name: '',
+    is_sealed: false,
     attachments: [],
     website: '',
 });

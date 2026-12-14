@@ -42,6 +42,7 @@ class CreateLetter
             'is_to_self' => $toSelf,
             'subject' => $data['subject'],
             'body' => $data['body'],
+            'is_sealed' => (bool) ($data['is_sealed'] ?? false),
             'deliver_at' => CarbonImmutable::parse($data['deliver_on'].' '.self::DELIVERY_TIME, $data['timezone'])->utc(),
             'timezone' => $data['timezone'],
             'status' => $trusted ? LetterStatus::Scheduled : LetterStatus::AwaitingConfirmation,

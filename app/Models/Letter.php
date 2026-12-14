@@ -29,11 +29,13 @@ class Letter extends Model
         'is_to_self',
         'subject',
         'body',
+        'is_sealed',
         'deliver_at',
         'timezone',
         'status',
         'confirmed_at',
         'delivered_at',
+        'opened_at',
         'attempts',
         'failure_reason',
     ];
@@ -43,6 +45,7 @@ class Letter extends Model
      */
     protected $hidden = [
         'manage_token_hash',
+        'open_token_hash',
     ];
 
     /**
@@ -54,6 +57,8 @@ class Letter extends Model
             'subject' => 'encrypted',
             'body' => 'encrypted',
             'is_to_self' => 'boolean',
+            'is_sealed' => 'boolean',
+            'opened_at' => 'datetime',
             'deliver_at' => 'datetime',
             'confirmed_at' => 'datetime',
             'delivered_at' => 'datetime',
@@ -108,9 +113,36 @@ class Letter extends Model
             ->translatedFormat('j \d\e F \d\e Y');
     }
 
+    /**
+     * Editável só antes da entrega, e nunca se estiver selada.
+     * (Cancelar continua possível: ver canBeCancelled.)
+     */
     public function isChangeable(): bool
     {
+        return $this->status->isChangeable() && ! $this->is_sealed;
+    }
+
+    public function canBeCancelled(): bool
+    {
         return $this->status->isChangeable();
+    }
+
+    /**
+     * Selada e ainda a caminho: assunto, texto e imagens ficam escondidos até do autor.
+     */
+    public function isContentHidden(): bool
+    {
+        return $this->is_sealed && $this->status->isPending();
+    }
+
+    /**
+     * Data em que a carta foi escrita, no fuso do autor.
+     */
+    public function formattedWrittenDate(): string
+    {
+        return $this->created_at->copy()->setTimezone($this->timezone)
+            ->locale('pt_BR')
+            ->translatedFormat('j \d\e F \d\e Y');
     }
 
     /**
@@ -129,5 +161,23 @@ class Letter extends Model
     public static function findByManageToken(string $token): ?self
     {
         return static::where('manage_token_hash', hash('sha256', $token))->first();
+    }
+
+    /**
+     * Token do link de leitura, gerado na entrega. Como o de gerenciamento,
+     * só o hash fica no banco.
+     */
+    public function issueOpenToken(): string
+    {
+        $token = Str::random(48);
+
+        $this->forceFill(['open_token_hash' => hash('sha256', $token)])->save();
+
+        return $token;
+    }
+
+    public static function findByOpenToken(string $token): ?self
+    {
+        return static::where('open_token_hash', hash('sha256', $token))->first();
     }
 }

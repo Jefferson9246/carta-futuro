@@ -19,7 +19,8 @@ class LetterPresenter
     {
         return [
             'id' => $letter->id,
-            'subject' => $letter->subject,
+            // Carta selada a caminho: nem o assunto aparece.
+            'subject' => $letter->isContentHidden() ? null : $letter->subject,
             'deliveryDate' => $letter->formattedDeliveryDate(),
             'deliverAt' => $letter->deliver_at->toIso8601String(),
             'createdAt' => $letter->created_at->toIso8601String(),
@@ -28,6 +29,9 @@ class LetterPresenter
             'isToSelf' => $letter->is_to_self,
             'recipient' => $letter->recipient_name ?: $letter->recipient_email,
             'isChangeable' => $letter->isChangeable(),
+            'canCancel' => $letter->canBeCancelled(),
+            'isSealed' => $letter->is_sealed,
+            'openedAt' => $letter->opened_at?->toIso8601String(),
             'attachmentsCount' => $letter->attachments_count ?? $letter->attachments()->count(),
         ];
     }
@@ -39,8 +43,8 @@ class LetterPresenter
     {
         return [
             ...self::summary($letter),
-            'body' => $letter->body,
-            'attachments' => self::ownerAttachments($letter),
+            'body' => $letter->isContentHidden() ? null : $letter->body,
+            'attachments' => $letter->isContentHidden() ? [] : self::ownerAttachments($letter),
         ];
     }
 
@@ -90,6 +94,7 @@ class LetterPresenter
             'recipient_type' => $letter->is_to_self ? 'self' : 'other',
             'recipient_email' => $letter->is_to_self ? '' : $letter->recipient_email,
             'recipient_name' => $letter->recipient_name ?? '',
+            'is_sealed' => $letter->is_sealed,
             'attachments' => [],
             'remove_attachments' => [],
         ];

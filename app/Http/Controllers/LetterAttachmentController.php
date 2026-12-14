@@ -18,6 +18,7 @@ class LetterAttachmentController extends Controller
     public function show(Letter $letter, LetterAttachment $attachment): StreamedResponse
     {
         Gate::authorize('view', $letter);
+        abort_if($letter->isContentHidden(), 403);
 
         return $attachment->inlineResponse();
     }
@@ -25,7 +26,8 @@ class LetterAttachmentController extends Controller
     /** Visitante com o link secreto de gerenciamento. */
     public function showForToken(string $token, LetterAttachment $attachment): StreamedResponse
     {
-        $this->letterForToken($token, $attachment);
+        $letter = $this->letterForToken($token, $attachment);
+        abort_if($letter->isContentHidden(), 403);
 
         return $attachment->inlineResponse();
     }

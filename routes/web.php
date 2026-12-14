@@ -4,6 +4,7 @@ use App\Http\Controllers\LetterAttachmentController;
 use App\Http\Controllers\LetterConfirmationController;
 use App\Http\Controllers\LetterController;
 use App\Http\Controllers\LetterManageController;
+use App\Http\Controllers\LetterOpenController;
 use App\Http\Controllers\MyLettersController;
 use Illuminate\Support\Facades\Route;
 
@@ -23,6 +24,13 @@ Route::prefix('cartas')->name('letters.')->group(function () {
     Route::delete('gerenciar/{token}/anexos/{attachment}', [LetterAttachmentController::class, 'destroyForToken'])
         ->middleware('throttle:20,1')
         ->name('attachments.destroy');
+});
+
+// Abertura da carta entregue (link secreto enviado no e-mail de entrega).
+Route::prefix('abrir/{token}')->name('letters.open')->middleware('throttle:60,1')->group(function () {
+    Route::get('/', [LetterOpenController::class, 'show']);
+    Route::post('/', [LetterOpenController::class, 'markOpened'])->name('.mark');
+    Route::get('anexos/{attachment}', [LetterOpenController::class, 'attachment'])->name('.attachment');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {

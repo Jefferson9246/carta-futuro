@@ -22,15 +22,17 @@ class LetterManageController extends Controller
         return Inertia::render('letters/Manage', [
             'token' => $token,
             'letter' => [
-                'subject' => $letter->subject,
-                'body' => $letter->body,
+                'subject' => $letter->isContentHidden() ? null : $letter->subject,
+                'body' => $letter->isContentHidden() ? null : $letter->body,
+                'isSealed' => $letter->is_sealed,
                 'deliveryDate' => $letter->formattedDeliveryDate(),
                 'status' => $letter->status->value,
                 'statusLabel' => $letter->status->label(),
                 'isToSelf' => $letter->is_to_self,
                 'recipient' => $letter->recipient_name ?: $letter->recipient_email,
                 'isChangeable' => $letter->isChangeable(),
-                'attachments' => LetterPresenter::attachments(
+                'canCancel' => $letter->canBeCancelled(),
+                'attachments' => $letter->isContentHidden() ? [] : LetterPresenter::attachments(
                     $letter,
                     fn (LetterAttachment $a) => route('letters.attachments.show', [$token, $a]),
                 ),
@@ -42,7 +44,7 @@ class LetterManageController extends Controller
     {
         $letter = $this->findOrFail($token);
 
-        if ($letter->isChangeable()) {
+        if ($letter->canBeCancelled()) {
             $letter->update(['status' => LetterStatus::Cancelled]);
         }
 

@@ -46,7 +46,8 @@ export type LetterStatus = 'awaiting_confirmation' | 'scheduled' | 'sending' | '
 
 export interface LetterSummary {
     id: string;
-    subject: string;
+    /** null quando a carta está selada e ainda não foi entregue. */
+    subject: string | null;
     deliveryDate: string;
     deliverAt: string;
     createdAt: string;
@@ -55,6 +56,9 @@ export interface LetterSummary {
     isToSelf: boolean;
     recipient: string;
     isChangeable: boolean;
+    canCancel: boolean;
+    isSealed: boolean;
+    openedAt: string | null;
     attachmentsCount: number;
 }
 
@@ -66,7 +70,7 @@ export interface LetterAttachmentItem {
 }
 
 export interface LetterDetail extends LetterSummary {
-    body: string;
+    body: string | null;
     attachments: LetterAttachmentItem[];
 }
 
@@ -80,6 +84,7 @@ export interface LetterFormData {
     recipient_type: 'self' | 'other';
     recipient_email: string;
     recipient_name: string;
+    is_sealed: boolean;
     attachments: File[];
     remove_attachments?: number[];
     website?: string;

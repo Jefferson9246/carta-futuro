@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { LetterAttachmentItem, LetterFormData } from '@/types';
 import type { InertiaForm } from '@inertiajs/vue3';
+import { Lock } from 'lucide-vue-next';
 
 /**
  * Campos do formulário de carta, usados na página inicial e na edição.
@@ -128,4 +129,22 @@ const choiceClass = (active: boolean) =>
     </div>
 
     <slot name="sender" />
+
+    <label
+        class="flex cursor-pointer items-start gap-3 rounded-lg border p-4 text-sm transition"
+        :class="
+            form.is_sealed
+                ? 'border-amber-600 bg-amber-50 dark:border-amber-400 dark:bg-amber-950/40'
+                : 'border-stone-300 bg-white hover:border-stone-400 dark:border-stone-700 dark:bg-stone-900'
+        "
+    >
+        <input v-model="form.is_sealed" type="checkbox" class="mt-0.5 size-4 accent-amber-600" />
+        <span>
+            <span class="flex items-center gap-1.5 font-medium"><Lock class="size-3.5" /> Selar a carta</span>
+            <span class="block text-xs text-stone-500">
+                Depois de agendada, nem você poderá reler ou editar até a data de entrega. Ainda dá para cancelar o envio.
+            </span>
+        </span>
+    </label>
+    <InputError :message="form.errors.is_sealed" />
 </template>

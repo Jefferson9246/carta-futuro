@@ -9,7 +9,6 @@ use App\Models\Letter;
 use App\Models\LetterAttachment;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -118,51 +117,48 @@ class DeliverLetterTest extends TestCase
         $this->assertSame('SMTP fora do ar', $letter->failure_reason);
     }
 
-    public function test_letter_email_escapes_content_and_mentions_when_it_was_written(): void
+    public function test_job_issues_an_open_link_that_reaches_the_letter(): void
     {
+        Mail::fake();
+        $letter = Letter::factory()->create(['status' => LetterStatus::Sending]);
+
+        (new DeliverLetterJob($letter))->handle();
+
+        Mail::assertSent(FutureLetterMail::class, function (FutureLetterMail $mail) use ($letter) {
+            return Letter::findByOpenToken($mail->openToken)?->is($letter);
+        });
+    }
+
+    public function test_arrival_email_links_to_the_letter_without_revealing_its_content(): void
+    {
+        Storage::fake('local');
         $this->travelTo('2025-03-10 15:00:00');
         $letter = Letter::factory()->create([
             'subject' => 'Lembra disso?',
-            'body' => "Primeira linha\n<script>alert(1)</script> **não é markdown**",
+            'body' => 'Segredo que só aparece no site.',
         ]);
         $this->travelBack();
+        LetterAttachment::factory()->for($letter)->create();
 
-        $mail = new FutureLetterMail($letter);
+        $mail = new FutureLetterMail($letter->fresh(), 'token-de-teste');
 
-        $mail->assertHasSubject('Uma carta do seu passado: Lembra disso?');
+        $mail->assertHasSubject('Chegou uma carta do seu passado');
         $mail->assertSeeInHtml('10 de março de 2025');
-        $mail->assertSeeInHtml('Primeira linha<br />', false);
-        $mail->assertDontSeeInHtml('<script>', false);
-        $mail->assertSeeInHtml('&lt;script&gt;', false);
-        $mail->assertSeeInHtml('**não é markdown**');
-        $mail->assertSeeInText('Primeira linha');
+        $mail->assertSeeInHtml(route('letters.open', 'token-de-teste'));
+        $mail->assertSeeInText(route('letters.open', 'token-de-teste'));
+        $mail->assertDontSeeInHtml('Lembra disso?');
+        $mail->assertDontSeeInHtml('Segredo');
+        $mail->assertDontSeeInText('Segredo');
+        $this->assertSame([], $mail->attachments);
     }
 
-    public function test_letter_to_someone_else_shows_the_sender(): void
+    public function test_arrival_email_to_someone_else_names_the_sender_safely(): void
     {
-        $letter = Letter::factory()->toSomeoneElse()->create(['sender_name' => 'Mãe', 'subject' => 'Feliz 18 anos']);
+        $letter = Letter::factory()->toSomeoneElse()->create(['sender_name' => '<b>Mãe</b>']);
 
-        $mail = new FutureLetterMail($letter);
+        $mail = new FutureLetterMail($letter, 'x');
 
-        $mail->assertHasSubject('Mãe escreveu para você: Feliz 18 anos');
-        $mail->assertSeeInHtml('— Mãe');
-    }
-
-    public function test_letter_email_includes_attachments(): void
-    {
-        Storage::fake('local');
-        Storage::disk('local')->put('letters/foto.jpg', 'imagem');
-        $letter = Letter::factory()->create();
-        LetterAttachment::factory()->for($letter)->create([
-            'path' => 'letters/foto.jpg',
-            'original_name' => 'nos-na-praia.jpg',
-            'mime' => 'image/jpeg',
-        ]);
-
-        $mail = new FutureLetterMail($letter->fresh());
-
-        $mail->assertHasAttachment(
-            Attachment::fromStorageDisk('local', 'letters/foto.jpg')->as('nos-na-praia.jpg')->withMime('image/jpeg')
-        );
+        $mail->assertHasSubject('<b>Mãe</b> te mandou uma carta do passado');
+        $mail->assertSeeInHtml('&lt;b&gt;Mãe&lt;/b&gt; escreveu uma carta para você', false);
     }
 }

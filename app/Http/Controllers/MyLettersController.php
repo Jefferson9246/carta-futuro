@@ -69,7 +69,7 @@ class MyLettersController extends Controller
 
     public function cancel(Letter $letter): RedirectResponse
     {
-        Gate::authorize('update', $letter);
+        Gate::authorize('cancel', $letter);
 
         $letter->update(['status' => LetterStatus::Cancelled]);
 

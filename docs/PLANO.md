@@ -94,7 +94,7 @@ Enum PHP para `status`. (As colunas `visibility` e `moderation_status` existiram
 13. Anti-spam, rate limits, polimento e testes.
 
 ## Verificação
-- Testes **PHPUnit** (o projeto não usa Pest): criação (visitante/logado), confirmação com link assinado válido/expirado, entrega com `Carbon::setTestNow`/`travelTo` + `Mail::fake()`, cancelamento, permissões de admin, validação de anexos.
+- Testes **PHPUnit** (o projeto não usa Pest): criação (visitante/logado), confirmação com link assinado válido/expirado, entrega com `Carbon::setTestNow`/`travelTo` + `Mail::fake()`, cancelamento, abertura e carta selada, permissões de admin, validação de anexos.
 - Local: `composer run dev` (servidor + Vite + fila), Mailpit para ver os e-mails, `php artisan schedule:work` para o scheduler; criar uma carta com data próxima (ou ajustar `deliver_at` no banco) e ver o e-mail chegar com anexos.
 - Conferir a interface no navegador embutido (escrever, confirmar, painel, abertura, cápsulas, admin).
 
@@ -112,9 +112,9 @@ Enum PHP para `status`. (As colunas `visibility` e `moderation_status` existiram
 | 4. Entrega automática (comando agendado + job + e-mail) | ✅ Feita | `a0412a8` |
 | 5. Painel "minhas cartas" + vínculo de cartas de visitante | ✅ Feita | `5fe57c0` |
 | Revisão do roadmap: mural removido, diferenciais adicionados | ✅ Feita | `208de82` |
-| 6. Anexos de imagem | ✅ Feita | ver `git log` |
-| 7. Abertura na web + carta selada | ⏳ Próxima | |
-| 8. Metas e previsões + resposta ao eu do passado | Pendente | |
+| 6. Anexos de imagem | ✅ Feita | `0476b91` |
+| 7. Abertura na web + carta selada | ✅ Feita | ver `git log` |
+| 8. Metas e previsões + resposta ao eu do passado | ⏳ Próxima | |
 | 9. Data surpresa + mensagem de voz | Pendente | |
 | 10. Cápsula em grupo | Pendente | |
 | 11. Painel administrativo | Pendente | |
@@ -123,13 +123,24 @@ Enum PHP para `status`. (As colunas `visibility` e `moderation_status` existiram
 
 Ferramentas: o projeto tem o **Laravel Boost** (servidor MCP em `.mcp.json`, diretrizes em `AGENTS.md`, importado pelo `CLAUDE.md`).
 
-### Notas para a etapa 7 (abertura na web + carta selada)
-- Hoje `FutureLetterMail` manda o texto e anexa as imagens (`attachments()`). Na etapa 7 o e-mail vira um aviso com link secreto
-  (token com hash, como o `manage_token`) para `letters/Open.vue`; as imagens passam a ser servidas por uma rota desse token,
-  no mesmo esquema de `LetterAttachmentController` (`inlineResponse()` com `nosniff` e CSP `sandbox`).
-- "Selar": coluna booleana `is_sealed`. Selada, a carta não mostra corpo nem anexos no painel e no link de gerenciamento e não pode
-  ser editada (só cancelada). `LetterPolicy::update`, `LetterPresenter::detail` e `LetterManageController` precisam respeitar isso.
-- Componentes prontos para reaproveitar: `AttachmentGallery.vue` (miniaturas) e `AttachmentPicker.vue` (upload com prévia).
+### Como funciona a abertura (etapa 7)
+- Na entrega, `DeliverLetterJob` gera um `open_token` (só o hash fica no banco; um token novo por tentativa) e manda
+  `FutureLetterMail`: um aviso **sem assunto, texto nem anexos**, com o botão "Abrir a carta".
+- `GET /abrir/{token}` (`LetterOpenController`) mostra `letters/Open.vue`: envelope animado na primeira vez, depois a carta direto.
+  Só funciona para cartas `delivered`. A primeira abertura (`opened_at`) é registrada por **POST** no clique, para robôs que
+  verificam links de e-mail não contarem como leitura. O autor vê "Aberta em…" no painel.
+- Imagens da carta aberta: `GET /abrir/{token}/anexos/{id}`.
+- **Selada** (`is_sealed`): enquanto `status->isPending()`, `Letter::isContentHidden()` esconde assunto, texto e imagens no painel,
+  no link de gerenciamento e nos e-mails de confirmação/agendamento. Selada não edita (`isChangeable`), mas cancela (`canBeCancelled`,
+  policy `cancel`). Dá para selar na edição; desselar não.
+- `php artisan migrate:fresh --seed` imprime o link de abertura de uma carta entregue de exemplo.
+
+### Notas para a etapa 8 (metas e previsões + resposta)
+- Tabela `letter_goals` (`letter_id`, `position`, `text` criptografado, `outcome` achieved/partial/missed nulo, `answered_at`).
+  Até 10 por carta, lista dinâmica no `LetterFormFields`. Escondidas quando a carta está selada (seguir `isContentHidden`).
+- Na `Open.vue`, depois do texto: marcar cada meta, autorizado pelo open token (`POST /abrir/{token}/metas/{goal}`).
+- "Responder ao eu do passado": nova carta com `parent_letter_id`, pré-preenchida, formando a linha do tempo. Decidir: em cartas
+  para outra pessoa, a resposta vai para o remetente na hora ou também vira carta para o futuro?
 
 ### Como os anexos funcionam (etapa 6)
 - Até 5 imagens JPG/PNG/WebP de 5 MB (`LetterAttachment::MAX_PER_LETTER`, `MAX_SIZE_KB`, `ALLOWED_TYPES`); o tipo é verificado pelo

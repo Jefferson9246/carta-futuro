@@ -10,6 +10,15 @@ use Illuminate\Validation\Validator;
 class UpdateLetterRequest extends StoreLetterRequest
 {
     /**
+     * Autoriza antes de validar: carta selada ou de outra pessoa recebe 403,
+     * não erros de validação.
+     */
+    public function authorize(): bool
+    {
+        return $this->user()?->can('update', $this->route('letter')) ?? false;
+    }
+
+    /**
      * Mesmas regras da criação, mas o remetente (e-mail da conta) não muda
      * e é possível remover anexos que já existem.
      *

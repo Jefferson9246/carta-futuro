@@ -19,6 +19,8 @@ class UpdateLetter
         $letter->fill([
             'subject' => $data['subject'],
             'body' => $data['body'],
+            // Dá para selar na edição; o contrário não, porque carta selada não é editável.
+            'is_sealed' => (bool) ($data['is_sealed'] ?? false),
             'sender_name' => $data['sender_name'] ?? null,
             'deliver_at' => CarbonImmutable::parse($data['deliver_on'].' '.CreateLetter::DELIVERY_TIME, $data['timezone'])->utc(),
             'timezone' => $data['timezone'],

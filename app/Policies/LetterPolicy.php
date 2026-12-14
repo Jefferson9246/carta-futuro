@@ -13,10 +13,16 @@ class LetterPolicy
         return $letter->user_id === $user->id;
     }
 
-    /** Editar ou cancelar: só antes da entrega começar. */
+    /** Editar: só antes da entrega começar e se a carta não estiver selada. */
     public function update(User $user, Letter $letter): bool
     {
         return $this->view($user, $letter) && $letter->isChangeable();
+    }
+
+    /** Cancelar: só antes da entrega começar (vale também para cartas seladas). */
+    public function cancel(User $user, Letter $letter): bool
+    {
+        return $this->view($user, $letter) && $letter->canBeCancelled();
     }
 
     /**

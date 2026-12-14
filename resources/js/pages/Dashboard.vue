@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { BreadcrumbItem, LetterSummary } from '@/types';
 import { Head, Link } from '@inertiajs/vue3';
-import { Mail, Paperclip, PenLine } from 'lucide-vue-next';
+import { Lock, Mail, Paperclip, PenLine } from 'lucide-vue-next';
 
 defineProps<{
     upcoming: LetterSummary[];
@@ -44,7 +44,8 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Minhas cartas', href: '/dashboa
                     class="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 transition hover:bg-accent"
                 >
                     <div class="min-w-0">
-                        <p class="truncate font-medium">{{ letter.subject }}</p>
+                        <p v-if="letter.subject" class="truncate font-medium">{{ letter.subject }}</p>
+                        <p v-else class="flex items-center gap-1.5 font-medium text-muted-foreground"><Lock class="size-4" /> Carta selada</p>
                         <p class="text-sm text-muted-foreground">
                             Chega em {{ letter.deliveryDate }} · {{ letter.isToSelf ? 'para você' : `para ${letter.recipient}` }}
                             <span v-if="letter.attachmentsCount" class="ml-1 inline-flex items-center gap-0.5 align-middle">

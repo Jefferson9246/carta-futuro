@@ -46,7 +46,10 @@ class DeliverLetterJob implements ShouldQueue
 
         $letter->increment('attempts');
 
-        Mail::to($letter->recipient_email, $letter->recipient_name)->send(new FutureLetterMail($letter));
+        // Um token novo a cada tentativa: vale o link do e-mail que de fato saiu.
+        $openToken = $letter->issueOpenToken();
+
+        Mail::to($letter->recipient_email, $letter->recipient_name)->send(new FutureLetterMail($letter, $openToken));
 
         $letter->update([
             'status' => LetterStatus::Delivered,

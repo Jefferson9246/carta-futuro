@@ -1,7 +1,7 @@
 <x-mail::message>
 # Falta só um passo
 
-Recebemos sua carta **"{{ $letter->subject }}"**, para ser entregue em **{{ $deliveryDate }}**{{ $letter->is_to_self ? '' : ' para '.($letter->recipient_name ?: $letter->recipient_email) }}.
+Recebemos sua carta {!! $letter->is_sealed ? '**selada**' : '**"'.e($letter->subject).'"**' !!}, para ser entregue em **{{ $deliveryDate }}**{{ $letter->is_to_self ? '' : ' para '.($letter->recipient_name ?: $letter->recipient_email) }}.
 
 Para garantir que este e-mail é mesmo seu, confirme o agendamento:
 

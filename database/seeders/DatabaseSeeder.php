@@ -26,7 +26,15 @@ class DatabaseSeeder extends Seeder
         // Cartas do usuário de teste
         Letter::factory()->forUser($user)->scheduled()->count(2)->create();
         Letter::factory()->forUser($user)->scheduled()->toSomeoneElse()->create();
-        Letter::factory()->forUser($user)->delivered()->create();
+        Letter::factory()->forUser($user)->scheduled()->create(['is_sealed' => true]);
+
+        // Carta entregue com link de abertura, para testar a página do envelope.
+        $delivered = Letter::factory()->forUser($user)->delivered()->create([
+            'subject' => 'Oi, eu de 2026',
+            'body' => "Se você está lendo isto, deu certo.\n\nLembra do que te preocupava? Espero que tenha passado.",
+            'created_at' => now()->subYear(),
+        ]);
+        $this->command?->info('Abrir carta entregue: '.route('letters.open', $delivered->issueOpenToken()));
 
         // Cartas de visitantes
         Letter::factory()->count(3)->create();

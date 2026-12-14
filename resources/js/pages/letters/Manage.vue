@@ -8,14 +8,16 @@ import { Head, useForm } from '@inertiajs/vue3';
 const props = defineProps<{
     token: string;
     letter: {
-        subject: string;
-        body: string;
+        subject: string | null;
+        body: string | null;
+        isSealed: boolean;
         deliveryDate: string;
         status: string;
         statusLabel: string;
         isToSelf: boolean;
         recipient: string;
         isChangeable: boolean;
+        canCancel: boolean;
         attachments: LetterAttachmentItem[];
     };
 }>();
@@ -52,12 +54,17 @@ const removeAttachment = (attachment: LetterAttachmentItem) => {
                     </span>
                 </div>
 
-                <h1 class="mt-4 font-serif text-2xl font-semibold">{{ letter.subject }}</h1>
+                <h1 class="mt-4 font-serif text-2xl font-semibold">{{ letter.subject ?? 'Carta selada' }}</h1>
                 <p class="mt-1 text-sm text-stone-500">
                     Entrega em {{ letter.deliveryDate }} · {{ letter.isToSelf ? 'para você' : `para ${letter.recipient}` }}
                 </p>
 
-                <div class="mt-6 whitespace-pre-line font-serif leading-relaxed text-stone-700 dark:text-stone-300">{{ letter.body }}</div>
+                <div v-if="letter.body !== null" class="mt-6 whitespace-pre-line font-serif leading-relaxed text-stone-700 dark:text-stone-300">
+                    {{ letter.body }}
+                </div>
+                <p v-else class="mt-6 rounded-lg border border-dashed border-stone-300 p-6 text-center text-sm text-stone-500 dark:border-stone-700">
+                    Você selou esta carta. O conteúdo fica guardado, sem que ninguém possa ler, até a data de entrega.
+                </p>
 
                 <AttachmentGallery
                     :attachments="letter.attachments"
@@ -68,7 +75,7 @@ const removeAttachment = (attachment: LetterAttachmentItem) => {
                 />
             </div>
 
-            <div v-if="letter.isChangeable" class="mt-6 flex justify-end">
+            <div v-if="letter.canCancel" class="mt-6 flex justify-end">
                 <Button variant="destructive" :disabled="form.processing" @click="cancel">Cancelar envio</Button>
             </div>
         </div>

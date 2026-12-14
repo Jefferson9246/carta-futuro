@@ -41,6 +41,8 @@ class StoreLetterRequest extends FormRequest
             'recipient_email' => ['required_if:recipient_type,other', 'nullable', 'email:rfc', 'max:255'],
             'recipient_name' => ['nullable', 'string', 'max:100'],
 
+            'is_sealed' => ['nullable', 'boolean'],
+
             'attachments' => ['nullable', 'array', 'max:'.LetterAttachment::MAX_PER_LETTER],
             'attachments.*' => [
                 'bail',
