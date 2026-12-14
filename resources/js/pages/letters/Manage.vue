@@ -13,7 +13,6 @@ const props = defineProps<{
         statusLabel: string;
         isToSelf: boolean;
         recipient: string;
-        visibilityLabel: string;
         isChangeable: boolean;
     };
 }>();
@@ -39,7 +38,6 @@ const cancel = () => {
                     >
                         {{ letter.statusLabel }}
                     </span>
-                    <span class="rounded-full bg-stone-100 px-2.5 py-1 dark:bg-stone-800">{{ letter.visibilityLabel }}</span>
                 </div>
 
                 <h1 class="mt-4 font-serif text-2xl font-semibold">{{ letter.subject }}</h1>

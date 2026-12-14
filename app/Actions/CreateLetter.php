@@ -3,8 +3,6 @@
 namespace App\Actions;
 
 use App\Enums\LetterStatus;
-use App\Enums\LetterVisibility;
-use App\Enums\ModerationStatus;
 use App\Mail\ConfirmLetterMail;
 use App\Mail\LetterScheduledMail;
 use App\Models\Letter;
@@ -31,7 +29,6 @@ class CreateLetter
     {
         $senderEmail = mb_strtolower($user?->email ?? $data['sender_email']);
         $toSelf = $data['recipient_type'] === 'self';
-        $visibility = LetterVisibility::from($data['visibility']);
         $trusted = $user?->hasVerifiedEmail() ?? false;
 
         $letter = Letter::create([
@@ -47,8 +44,6 @@ class CreateLetter
             'timezone' => $data['timezone'],
             'status' => $trusted ? LetterStatus::Scheduled : LetterStatus::AwaitingConfirmation,
             'confirmed_at' => $trusted ? now() : null,
-            'visibility' => $visibility,
-            'moderation_status' => $visibility === LetterVisibility::PublicAnonymous ? ModerationStatus::Pending : null,
         ]);
 
         if ($trusted) {

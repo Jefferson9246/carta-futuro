@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\LetterVisibility;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -17,7 +17,7 @@ class StoreLetterRequest extends FormRequest
     }
 
     /**
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
@@ -38,8 +38,6 @@ class StoreLetterRequest extends FormRequest
             'recipient_type' => ['required', Rule::in(['self', 'other'])],
             'recipient_email' => ['required_if:recipient_type,other', 'nullable', 'email:rfc', 'max:255'],
             'recipient_name' => ['nullable', 'string', 'max:100'],
-
-            'visibility' => ['required', Rule::enum(LetterVisibility::class)],
 
             // Honeypot anti-robô: campo invisível que deve ficar vazio.
             'website' => ['prohibited'],

@@ -34,10 +34,6 @@ const submit = () => {
 
             <LetterFormFields :form="form" :max-years-ahead="maxYearsAhead" />
 
-            <p v-if="form.visibility === 'public_anonymous'" class="text-xs text-muted-foreground">
-                Se você mudar o texto de uma carta pública, ela volta para a moderação antes de aparecer no mural.
-            </p>
-
             <div class="flex justify-end gap-2">
                 <Button variant="outline" as-child>
                     <Link :href="route('my-letters.show', letterId)">Voltar</Link>

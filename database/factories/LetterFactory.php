@@ -3,13 +3,12 @@
 namespace Database\Factories;
 
 use App\Enums\LetterStatus;
-use App\Enums\LetterVisibility;
-use App\Enums\ModerationStatus;
+use App\Models\Letter;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Letter>
+ * @extends Factory<Letter>
  */
 class LetterFactory extends Factory
 {
@@ -34,8 +33,6 @@ class LetterFactory extends Factory
             'deliver_at' => now()->addYear(),
             'timezone' => 'America/Sao_Paulo',
             'status' => LetterStatus::AwaitingConfirmation,
-            'visibility' => LetterVisibility::Private,
-            'moderation_status' => null,
         ];
     }
 
@@ -93,15 +90,6 @@ class LetterFactory extends Factory
             'recipient_email' => fake()->unique()->safeEmail(),
             'recipient_name' => fake()->firstName(),
             'is_to_self' => false,
-        ]);
-    }
-
-    public function public(ModerationStatus $moderation = ModerationStatus::Pending): static
-    {
-        return $this->state(fn () => [
-            'visibility' => LetterVisibility::PublicAnonymous,
-            'moderation_status' => $moderation,
-            'moderated_at' => $moderation === ModerationStatus::Pending ? null : now(),
         ]);
     }
 }

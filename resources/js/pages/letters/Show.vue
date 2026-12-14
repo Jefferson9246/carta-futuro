@@ -51,8 +51,6 @@ const schedule = () => action.post(route('my-letters.confirm', props.letter.id),
             <article class="rounded-2xl border bg-card p-6 shadow-sm sm:p-8">
                 <div class="flex flex-wrap items-center gap-2">
                     <LetterStatusBadge :status="letter.status" :label="letter.statusLabel" />
-                    <span class="rounded-full bg-muted px-2.5 py-0.5 text-xs">{{ letter.visibilityLabel }}</span>
-                    <span v-if="letter.moderationLabel" class="rounded-full bg-muted px-2.5 py-0.5 text-xs">{{ letter.moderationLabel }}</span>
                 </div>
 
                 <h1 class="mt-4 font-serif text-2xl font-semibold">{{ letter.subject }}</h1>

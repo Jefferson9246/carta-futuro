@@ -25,9 +25,6 @@ class LetterPresenter
             'statusLabel' => $letter->status->label(),
             'isToSelf' => $letter->is_to_self,
             'recipient' => $letter->recipient_name ?: $letter->recipient_email,
-            'visibility' => $letter->visibility->value,
-            'visibilityLabel' => $letter->visibility->label(),
-            'moderationLabel' => $letter->moderation_status?->label(),
             'isChangeable' => $letter->isChangeable(),
         ];
     }
@@ -59,7 +56,6 @@ class LetterPresenter
             'recipient_type' => $letter->is_to_self ? 'self' : 'other',
             'recipient_email' => $letter->is_to_self ? '' : $letter->recipient_email,
             'recipient_name' => $letter->recipient_name ?? '',
-            'visibility' => $letter->visibility->value,
         ];
     }
 }

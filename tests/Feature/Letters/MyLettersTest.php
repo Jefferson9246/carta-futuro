@@ -3,8 +3,6 @@
 namespace Tests\Feature\Letters;
 
 use App\Enums\LetterStatus;
-use App\Enums\LetterVisibility;
-use App\Enums\ModerationStatus;
 use App\Mail\LetterScheduledMail;
 use App\Models\Letter;
 use App\Models\User;
@@ -42,7 +40,6 @@ class MyLettersTest extends TestCase
             'recipient_type' => 'self',
             'recipient_email' => '',
             'recipient_name' => '',
-            'visibility' => 'private',
         ], $overrides);
     }
 
@@ -117,39 +114,6 @@ class MyLettersTest extends TestCase
         $this->assertNull($letter->recipient_name);
     }
 
-    public function test_editing_an_approved_public_letter_sends_it_back_to_moderation(): void
-    {
-        $letter = Letter::factory()->forUser()->scheduled()->public(ModerationStatus::Approved)->create();
-
-        $this->actingAs($letter->user)->put(route('my-letters.update', $letter), $this->updatePayload(['visibility' => 'public_anonymous']));
-
-        $this->assertSame(ModerationStatus::Pending, $letter->fresh()->moderation_status);
-    }
-
-    public function test_only_changing_the_date_keeps_public_approval(): void
-    {
-        $letter = Letter::factory()->forUser()->scheduled()->public(ModerationStatus::Approved)->create();
-
-        $this->actingAs($letter->user)->put(route('my-letters.update', $letter), $this->updatePayload([
-            'subject' => $letter->subject,
-            'body' => $letter->body,
-            'visibility' => 'public_anonymous',
-        ]));
-
-        $this->assertSame(ModerationStatus::Approved, $letter->fresh()->moderation_status);
-    }
-
-    public function test_making_a_letter_private_clears_moderation(): void
-    {
-        $letter = Letter::factory()->forUser()->scheduled()->public()->create();
-
-        $this->actingAs($letter->user)->put(route('my-letters.update', $letter), $this->updatePayload());
-
-        $letter->refresh();
-        $this->assertSame(LetterVisibility::Private, $letter->visibility);
-        $this->assertNull($letter->moderation_status);
-    }
-
     public function test_delivered_letters_and_other_users_letters_cannot_be_changed(): void
     {
         $delivered = Letter::factory()->forUser()->delivered()->create();
@@ -221,7 +185,6 @@ class MyLettersTest extends TestCase
             'timezone' => 'America/Sao_Paulo',
             'sender_email' => 'Ana@Example.com',
             'recipient_type' => 'self',
-            'visibility' => 'private',
         ]);
 
         $this->assertSame('ana@example.com', Letter::sole()->sender_email);

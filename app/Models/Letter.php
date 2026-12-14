@@ -3,8 +3,7 @@
 namespace App\Models;
 
 use App\Enums\LetterStatus;
-use App\Enums\LetterVisibility;
-use App\Enums\ModerationStatus;
+use Database\Factories\LetterFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,7 +14,7 @@ use Illuminate\Support\Str;
 
 class Letter extends Model
 {
-    /** @use HasFactory<\Database\Factories\LetterFactory> */
+    /** @use HasFactory<LetterFactory> */
     use HasFactory, HasUuids;
 
     /**
@@ -37,9 +36,6 @@ class Letter extends Model
         'delivered_at',
         'attempts',
         'failure_reason',
-        'visibility',
-        'moderation_status',
-        'moderated_at',
     ];
 
     /**
@@ -61,11 +57,8 @@ class Letter extends Model
             'deliver_at' => 'datetime',
             'confirmed_at' => 'datetime',
             'delivered_at' => 'datetime',
-            'moderated_at' => 'datetime',
             'attempts' => 'integer',
             'status' => LetterStatus::class,
-            'visibility' => LetterVisibility::class,
-            'moderation_status' => ModerationStatus::class,
         ];
     }
 
@@ -106,18 +99,6 @@ class Letter extends Model
     }
 
     /**
-     * Cartas públicas aprovadas pela moderação, prontas para o mural.
-     *
-     * @param  Builder<Letter>  $query
-     */
-    public function scopePubliclyVisible(Builder $query): void
-    {
-        $query->where('visibility', LetterVisibility::PublicAnonymous)
-            ->where('moderation_status', ModerationStatus::Approved)
-            ->whereNotIn('status', [LetterStatus::AwaitingConfirmation, LetterStatus::Cancelled]);
-    }
-
-    /**
      * Data de entrega no fuso do autor, ex.: "14 de dezembro de 2027".
      */
     public function formattedDeliveryDate(): string
@@ -125,11 +106,6 @@ class Letter extends Model
         return $this->deliver_at->copy()->setTimezone($this->timezone)
             ->locale('pt_BR')
             ->translatedFormat('j \d\e F \d\e Y');
-    }
-
-    public function isPublic(): bool
-    {
-        return $this->visibility === LetterVisibility::PublicAnonymous;
     }
 
     public function isChangeable(): bool

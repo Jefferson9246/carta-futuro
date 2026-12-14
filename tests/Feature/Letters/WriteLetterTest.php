@@ -3,8 +3,6 @@
 namespace Tests\Feature\Letters;
 
 use App\Enums\LetterStatus;
-use App\Enums\LetterVisibility;
-use App\Enums\ModerationStatus;
 use App\Mail\ConfirmLetterMail;
 use App\Mail\LetterScheduledMail;
 use App\Models\Letter;
@@ -42,7 +40,6 @@ class WriteLetterTest extends TestCase
             'recipient_type' => 'self',
             'recipient_email' => '',
             'recipient_name' => '',
-            'visibility' => 'private',
         ], $overrides);
     }
 
@@ -82,15 +79,6 @@ class WriteLetterTest extends TestCase
         $this->assertSame('filho@example.com', $letter->recipient_email);
         $this->assertSame('Pedro', $letter->recipient_name);
         Mail::assertQueued(ConfirmLetterMail::class, fn ($mail) => $mail->hasTo('ana@example.com'));
-    }
-
-    public function test_public_letters_start_pending_moderation(): void
-    {
-        $this->post(route('letters.store'), $this->payload(['visibility' => 'public_anonymous']));
-
-        $letter = Letter::sole();
-        $this->assertSame(LetterVisibility::PublicAnonymous, $letter->visibility);
-        $this->assertSame(ModerationStatus::Pending, $letter->moderation_status);
     }
 
     public function test_verified_user_letter_is_scheduled_immediately(): void

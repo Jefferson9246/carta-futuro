@@ -1,17 +1,25 @@
-# Plano — "Carta para o Futuro" (Laravel + Vue, inspirado no future.me)
+# Plano — "Carta para o Futuro" (Laravel + Vue)
 
 ## Contexto
-Criar um site onde qualquer pessoa escreve uma carta e escolhe uma data futura; na data, a carta chega por e-mail (para si mesma ou para outra pessoa). Inspiração funcional no future.me, mas com identidade visual, nome e textos próprios (não copiar marca, layout ou conteúdo do site).
+Criar um site onde qualquer pessoa escreve uma carta e escolhe uma data futura; na data, a carta chega por e-mail (para si mesma ou para outra pessoa). A ideia de partida veio do future.me, mas o produto **não deve ser uma réplica**: nome, identidade, textos e recursos próprios (ver "Diferenciais").
 
 Decisões já tomadas:
 - **Stack:** Laravel (versão estável mais recente) + **Inertia.js + Vue 3** (projeto único, sem API separada), TypeScript, Tailwind.
 - **Contas:** escrever **sem conta** (só e-mail, confirmado por link) **ou** com conta (painel "minhas cartas").
-- **Recursos da v1:** cartas públicas anônimas, envio para outra pessoa, anexos de imagem, painel administrativo.
+- **Recursos da v1:** envio para outra pessoa, anexos de imagem, painel administrativo e os diferenciais abaixo.
+- **Removido (14/12/2026):** o mural de cartas públicas anônimas com moderação. É o recurso-assinatura do future.me e exigiria moderação constante; as cartas são sempre privadas.
 - **Infra:** MySQL + SMTP configurável (Mailpit/Mailtrap em dev; Brevo/SES/Resend em produção).
 
 Ambiente verificado: PHP 8.4, Composer, Node 22, Git instalados. **MySQL não está no PATH** — instalar (MySQL/MariaDB, Laragon ou Docker) ou começar com SQLite em dev e trocar depois.
 
 Idioma: interface em **PT-BR**, com textos em arquivos de tradução (pronto para i18n futuro).
+
+## Diferenciais (decididos em 14/12/2026)
+1. **Abertura na web + carta selada.** O e-mail da entrega só avisa que a carta chegou e traz um link secreto; a leitura acontece numa página com animação de abertura do envelope (com imagens, áudio e metas). Na hora de escrever, a opção **selar** impede o próprio autor de reler ou editar a carta até a entrega (ainda dá para cancelar).
+2. **Metas e previsões.** Ao escrever, a pessoa lista até 10 metas ou previsões. Na abertura, marca cada uma como cumprida, em parte ou não cumprida, e pode **responder ao eu do passado**: a resposta pode virar uma nova carta para o futuro, formando uma linha do tempo de cartas encadeadas.
+3. **Data surpresa.** Em vez de uma data, um intervalo ("entre 1 e 3 anos"); o servidor sorteia o dia e o autor não sabe quando ela chega.
+4. **Mensagem de voz.** Gravar um áudio no navegador junto com a carta (MediaRecorder, até 3 minutos), ouvido na página de abertura.
+5. **Cápsula em grupo.** Um organizador cria uma cápsula (turma, família, casamento) com data de abertura e prazo para contribuições; cada pessoa entra pelo link de convite e deixa sua mensagem; na data, todos recebem o link da cápsula com todas as mensagens.
 
 ## Arquitetura
 - Criar o projeto com o starter kit oficial **Laravel + Vue** (Inertia, Vue 3, TS, Tailwind, autenticação com verificação de e-mail já pronta).
@@ -27,15 +35,13 @@ Idioma: interface em **PT-BR**, com textos em arquivos de tradução (pronto par
 - `sender_email`, `sender_name` (opcional)
 - `recipient_email`, `recipient_name` (opcional), `is_to_self` (bool)
 - `subject`, `body` (encrypted), `deliver_at` (datetime UTC), `timezone`
-- `visibility`: `private` | `public_anonymous`
-- `moderation_status`: `pending` | `approved` | `rejected` (só para públicas)
 - `status`: `awaiting_confirmation` | `scheduled` | `sending` | `delivered` | `failed` | `cancelled`
 - `confirmed_at`, `delivered_at`, `failure_reason`, `attempts`
 - `manage_token` (hash) — link secreto para visitante gerenciar/cancelar
 
 **letter_attachments** — `letter_id`, `path`, `original_name`, `mime`, `size`.
 
-Enums PHP para `status`, `visibility`, `moderation_status`.
+Enum PHP para `status`. (As colunas `visibility` e `moderation_status` existiram até o mural ser removido.)
 
 ## Fluxos principais
 1. **Escrever (visitante):** formulário → valida → cria carta `awaiting_confirmation` → e-mail com link **assinado** (`URL::temporarySignedRoute`, 48h) → ao clicar vira `scheduled` e recebe e-mail "carta agendada" com link de gerenciamento.
@@ -44,7 +50,6 @@ Enums PHP para `status`, `visibility`, `moderation_status`.
 4. **Entrega:** comando `letters:dispatch-due` (agendado a cada minuto) pega cartas `scheduled` com `deliver_at <= now()`, marca `sending` e despacha `DeliverLetterJob` → `FutureLetterMail` (com anexos) → `delivered`; em erro, retry com backoff e depois `failed`.
 5. **Cancelar/editar:** até a entrega, pelo painel ou pelo link de gerenciamento.
 6. **Carta para outra pessoa:** remetente confirma o próprio e-mail; destinatário só recebe na data, com o nome do remetente (se informado).
-7. **Carta pública:** fica anônima (sem e-mails, nomes ou anexos), entra na fila de moderação e só aparece no mural após aprovação do admin.
 
 ## Regras e segurança
 - Data mínima: amanhã; máxima: 50 anos. Fuso horário detectado no navegador e editável.
@@ -56,15 +61,16 @@ Enums PHP para `status`, `visibility`, `moderation_status`.
 ## Páginas (Vue/Inertia) — `resources/js/pages/`
 - `Home.vue` — hero + formulário de escrita (editor simples, data, destinatário, visibilidade, anexos)
 - `Letters/Confirmed.vue`, `Letters/Manage.vue` (via token)
-- `Public/Index.vue` (mural paginado), `Public/Show.vue`
+- `letters/Open.vue` — abertura da carta entregue (via link secreto)
+- `capsules/*` — criar, convidar, contribuir e abrir cápsulas em grupo
 - `Dashboard.vue` — minhas cartas (agendadas/entregues), editar/cancelar
 - Páginas de autenticação (vêm do starter kit)
-- `Admin/Dashboard.vue` (estatísticas), `Admin/Moderation.vue`, `Admin/Letters.vue` (lista sem mostrar o conteúdo privado)
+- `Admin/Dashboard.vue` (estatísticas), `Admin/Letters.vue` (lista sem mostrar o conteúdo privado, com falhas de entrega)
 - Páginas estáticas: Sobre, Privacidade, Termos
 
 ## Arquivos-chave no backend
 - `app/Models/Letter.php`, `app/Models/LetterAttachment.php`, `app/Enums/*`
-- `app/Http/Controllers/LetterController.php`, `LetterConfirmationController.php`, `LetterManageController.php`, `PublicLetterController.php`, `DashboardController.php`, `Admin/*Controller.php`
+- `app/Http/Controllers/LetterController.php`, `LetterConfirmationController.php`, `LetterManageController.php`, `DashboardController.php`, `Admin/*Controller.php`
 - `app/Http/Requests/StoreLetterRequest.php`
 - `app/Actions/CreateLetter.php`, `ConfirmLetter.php`, `ClaimGuestLetters.php`
 - `app/Console/Commands/DispatchDueLetters.php` + agendamento em `routes/console.php`
@@ -79,15 +85,18 @@ Enums PHP para `status`, `visibility`, `moderation_status`.
 4. Comando agendado + job de entrega + e-mails.
 5. Painel do usuário logado + vínculo de cartas de visitante.
 6. Anexos de imagem.
-7. Cartas públicas + mural + moderação.
-8. Painel administrativo e estatísticas.
-9. Identidade visual (nome, cores, tipografia, landing page) e páginas estáticas.
-10. Anti-spam, rate limits, polimento e testes.
+7. Abertura na web + carta selada.
+8. Metas e previsões + resposta ao eu do passado.
+9. Data surpresa + mensagem de voz.
+10. Cápsula em grupo.
+11. Painel administrativo e estatísticas.
+12. Identidade visual (nome, cores, tipografia, landing page) e páginas estáticas.
+13. Anti-spam, rate limits, polimento e testes.
 
 ## Verificação
-- Testes **PHPUnit** (o projeto não usa Pest): criação (visitante/logado), confirmação com link assinado válido/expirado, entrega com `Carbon::setTestNow`/`travelTo` + `Mail::fake()`, cancelamento, moderação, permissões de admin, validação de anexos.
+- Testes **PHPUnit** (o projeto não usa Pest): criação (visitante/logado), confirmação com link assinado válido/expirado, entrega com `Carbon::setTestNow`/`travelTo` + `Mail::fake()`, cancelamento, permissões de admin, validação de anexos.
 - Local: `composer run dev` (servidor + Vite + fila), Mailpit para ver os e-mails, `php artisan schedule:work` para o scheduler; criar uma carta com data próxima (ou ajustar `deliver_at` no banco) e ver o e-mail chegar com anexos.
-- Conferir a interface no navegador embutido (escrever, confirmar, painel, mural, admin).
+- Conferir a interface no navegador embutido (escrever, confirmar, painel, abertura, cápsulas, admin).
 
 ## Pontos em aberto (decidir ao longo do caminho)
 - Nome e identidade visual do site.
@@ -102,17 +111,23 @@ Enums PHP para `status`, `visibility`, `moderation_status`.
 | 3. Escrever carta como visitante + confirmação por e-mail | ✅ Feita | `a7e2da4` |
 | 4. Entrega automática (comando agendado + job + e-mail) | ✅ Feita | `a0412a8` |
 | 5. Painel "minhas cartas" + vínculo de cartas de visitante | ✅ Feita | `5fe57c0` |
+| Revisão do roadmap: mural removido, diferenciais adicionados | ✅ Feita | ver `git log` |
 | 6. Anexos de imagem | ⏳ Próxima | |
-| 7. Cartas públicas + mural + moderação | Pendente | |
-| 8. Painel administrativo | Pendente | |
-| 9. Identidade visual e páginas estáticas | Pendente | |
-| 10. Anti-spam, polimento e testes | Pendente | |
+| 7. Abertura na web + carta selada | Pendente | |
+| 8. Metas e previsões + resposta ao eu do passado | Pendente | |
+| 9. Data surpresa + mensagem de voz | Pendente | |
+| 10. Cápsula em grupo | Pendente | |
+| 11. Painel administrativo | Pendente | |
+| 12. Identidade visual e páginas estáticas | Pendente | |
+| 13. Anti-spam, polimento e testes | Pendente | |
+
+Ferramentas: o projeto tem o **Laravel Boost** (servidor MCP em `.mcp.json`, diretrizes em `AGENTS.md`, importado pelo `CLAUDE.md`).
 
 ### Notas para a etapa 6
 - `LetterAttachment` (model, migration e factory) já existe; apagar o anexo remove o arquivo do disco.
 - `FutureLetterMail::attachments()` já anexa os arquivos na entrega. Falta o upload no formulário
   (`LetterFormFields.vue`, `StoreLetterRequest`, `CreateLetter`), a exibição/remoção no painel e na página de gerenciamento.
-- Regras: até 5 imagens jpg/png/webp, 5 MB cada, disco privado `local` (`storage/app/private`). Cartas públicas nunca exibem anexos.
+- Regras: até 5 imagens jpg/png/webp, 5 MB cada, disco privado `local` (`storage/app/private`). Na etapa 7 as imagens passam a aparecer também na página de abertura.
 
 ### Pendências conhecidas
 - MySQL não está instalado: o desenvolvimento usa SQLite. E-mails vão para `storage/logs/laravel.log` (instalar Mailpit).

@@ -3,8 +3,6 @@
 namespace Tests\Feature\Models;
 
 use App\Enums\LetterStatus;
-use App\Enums\LetterVisibility;
-use App\Enums\ModerationStatus;
 use App\Models\Letter;
 use App\Models\LetterAttachment;
 use App\Models\User;
@@ -17,14 +15,13 @@ class LetterTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_letters_use_uuid_primary_keys_and_cast_enums(): void
+    public function test_letters_use_uuid_primary_keys_and_cast_status(): void
     {
         $letter = Letter::factory()->create();
 
         $this->assertIsString($letter->id);
         $this->assertSame(36, strlen($letter->id));
         $this->assertSame(LetterStatus::AwaitingConfirmation, $letter->status);
-        $this->assertSame(LetterVisibility::Private, $letter->visibility);
         $this->assertTrue($letter->is_to_self);
     }
 
@@ -50,18 +47,6 @@ class LetterTest extends TestCase
         Letter::factory()->delivered()->create();
 
         $this->assertSame([$due->id], Letter::due()->pluck('id')->all());
-    }
-
-    public function test_publicly_visible_scope_only_returns_approved_confirmed_public_letters(): void
-    {
-        $approved = Letter::factory()->scheduled()->public(ModerationStatus::Approved)->create();
-        Letter::factory()->scheduled()->public()->create(); // pendente
-        Letter::factory()->scheduled()->public(ModerationStatus::Rejected)->create();
-        Letter::factory()->public(ModerationStatus::Approved)->create(); // não confirmada
-        Letter::factory()->cancelled()->public(ModerationStatus::Approved)->create();
-        Letter::factory()->scheduled()->create(); // privada
-
-        $this->assertSame([$approved->id], Letter::publiclyVisible()->pluck('id')->all());
     }
 
     public function test_manage_token_is_stored_only_as_a_hash_and_can_be_looked_up(): void

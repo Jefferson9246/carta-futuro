@@ -27,7 +27,6 @@ class LetterManageController extends Controller
                 'statusLabel' => $letter->status->label(),
                 'isToSelf' => $letter->is_to_self,
                 'recipient' => $letter->recipient_name ?: $letter->recipient_email,
-                'visibilityLabel' => $letter->visibility->label(),
                 'isChangeable' => $letter->isChangeable(),
             ],
         ]);

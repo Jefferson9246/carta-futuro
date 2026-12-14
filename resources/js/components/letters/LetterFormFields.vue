@@ -125,18 +125,4 @@ const choiceClass = (active: boolean) =>
 
     <slot name="sender" />
 
-    <fieldset class="grid gap-2">
-        <legend class="mb-2 text-sm font-medium">Privacidade</legend>
-        <div class="flex flex-col gap-3 sm:flex-row">
-            <button type="button" :class="choiceClass(form.visibility === 'private')" @click="form.visibility = 'private'">
-                <span class="font-medium">Privada</span>
-                <span class="block text-xs text-stone-500">Só quem recebe vai ler.</span>
-            </button>
-            <button type="button" :class="choiceClass(form.visibility === 'public_anonymous')" @click="form.visibility = 'public_anonymous'">
-                <span class="font-medium">Pública e anônima</span>
-                <span class="block text-xs text-stone-500">Pode aparecer no mural, sem nomes nem e-mails, após moderação.</span>
-            </button>
-        </div>
-        <InputError :message="form.errors.visibility" />
-    </fieldset>
 </template>

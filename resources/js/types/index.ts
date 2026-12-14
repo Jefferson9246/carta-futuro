@@ -43,7 +43,6 @@ export interface User {
 export type BreadcrumbItemType = BreadcrumbItem;
 
 export type LetterStatus = 'awaiting_confirmation' | 'scheduled' | 'sending' | 'delivered' | 'failed' | 'cancelled';
-export type LetterVisibility = 'private' | 'public_anonymous';
 
 export interface LetterSummary {
     id: string;
@@ -55,9 +54,6 @@ export interface LetterSummary {
     statusLabel: string;
     isToSelf: boolean;
     recipient: string;
-    visibility: LetterVisibility;
-    visibilityLabel: string;
-    moderationLabel: string | null;
     isChangeable: boolean;
 }
 
@@ -75,6 +71,5 @@ export interface LetterFormData {
     recipient_type: 'self' | 'other';
     recipient_email: string;
     recipient_name: string;
-    visibility: LetterVisibility;
     website?: string;
 }
