@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
+import LandingSections from '@/components/landing/LandingSections.vue';
 import LetterFormFields from '@/components/letters/LetterFormFields.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -121,5 +122,7 @@ const submit = () => {
                 Enviar para o futuro
             </Button>
         </form>
+
+        <LandingSections v-if="!replyTo" :max-years-ahead="maxYearsAhead" />
     </PublicLayout>
 </template>

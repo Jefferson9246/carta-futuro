@@ -15,6 +15,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [LetterController::class, 'create'])->name('home');
 
+Route::inertia('sobre', 'static/About')->name('about');
+Route::inertia('privacidade', 'static/Privacy')->name('privacy');
+Route::inertia('termos', 'static/Terms')->name('terms');
+
 Route::prefix('cartas')->name('letters.')->group(function () {
     Route::post('/', [LetterController::class, 'store'])->middleware('throttle:letters')->name('store');
     Route::get('enviada', [LetterController::class, 'sent'])->name('sent');

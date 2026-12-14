@@ -118,8 +118,8 @@ Enum PHP para `status`. (As colunas `visibility` e `moderation_status` existiram
 | 9. Data surpresa + mensagem de voz | ✅ Feita | `9c6c8aa` |
 | 10. Cápsula em grupo | ✅ Feita | `75519b3` |
 | 11. Painel administrativo | ✅ Feita | `fd7588e` |
-| 12. Identidade visual e páginas estáticas | ⏳ Próxima | |
-| 13. Anti-spam, polimento e testes | Pendente | |
+| 12. Identidade visual e páginas estáticas | ✅ Feita | |
+| 13. Anti-spam, polimento e testes | ⏳ Próxima | |
 
 Ferramentas: o projeto tem o **Laravel Boost** (servidor MCP em `.mcp.json`, diretrizes em `AGENTS.md`, importado pelo `CLAUDE.md`).
 
@@ -185,12 +185,30 @@ Ferramentas: o projeto tem o **Laravel Boost** (servidor MCP em `.mcp.json`, dir
   valor ao passar o mouse/foco. Não foram conferidos visualmente no navegador.
 - Entregas por mês são agrupadas em PHP (funciona em SQLite e MySQL); com muito volume, trocar por agregação no banco.
 
-### Notas para a etapa 12 (identidade visual e páginas estáticas)
-- Decidir o **nome do produto** (hoje "Carta para o Futuro") e a identidade: cores, tipografia, logo/favicon (`public/logo.svg`,
-  `AppLogo*.vue`), e-mails com o mesmo visual.
-- Landing page explicando os diferenciais (abertura com envelope, carta selada, metas, data surpresa, voz, cápsula em grupo).
-- Páginas Sobre, Privacidade (criptografia, o que o admin vê, por quanto tempo guardamos) e Termos.
-- Traduzir as telas de login, cadastro e configurações do starter kit (ainda em inglês).
+### Identidade visual (etapa 12)
+- **Nome proposto: "Lacre"** (o selo de cera que garante que ninguém leu a carta no caminho). Vem só de `APP_NAME` (`.env`), lido
+  pelo Inertia (`page.props.name`), pelos e-mails e pelo `VITE_APP_NAME`; para trocar, basta mudar a variável e rodar o build.
+  Os textos de Sobre explicam o porquê do nome: se o nome mudar, revisar a seção "Por que lacre" em `pages/static/About.vue`.
+- Logo: selo de cera com ampulheta (`AppLogoIcon.vue`, `public/logo.svg`, `public/favicon.svg`). Cores âmbar/pedra, fundo `#faf7f2`.
+- Tipografia: Instrument Sans (texto) e Fraunces (`font-serif`, títulos), ambas pelo fonts.bunny.net.
+- E-mails markdown: tema publicado só com `header.blade.php` e `themes/default.css` em `resources/views/vendor/mail/html`
+  (o resto vem do framework). Os e-mails de chegada (`mail/letters/arrived`) têm HTML próprio.
+- Landing: `components/landing/LandingSections.vue` abaixo do formulário (como funciona, diferenciais, cápsula, perguntas).
+- Páginas estáticas (`Route::inertia`): `/sobre`, `/privacidade`, `/termos`, com `components/landing/StaticPage.vue`.
+  **Privacidade e Termos são rascunhos honestos sobre a implementação, mas precisam de revisão jurídica antes de publicar**
+  (LGPD: controlador, encarregado/contato, prazo de retenção, foro).
+- Tradução: telas de login, cadastro e configurações em PT-BR; `lang/pt_BR/{auth,passwords,pagination,validation}.php` e
+  `lang/pt_BR.json` (textos dos e-mails do framework). E-mail de redefinição de senha personalizado no `AppServiceProvider`.
+
+### Notas para a etapa 13 (anti-spam, polimento e testes)
+- Reenviar link de confirmação para visitantes (cartas e cápsulas) com rate limit.
+- Resposta amigável para o 413 (upload acima de `post_max_size`).
+- Rate limits que faltam: login já tem; rever `/abrir`, `/c/{invite}` e `forgot-password`.
+- Avisos `vue/no-mutating-props`, configuração do `vue-tsc`, `npm audit`.
+- Áudio sem suporte a range requests (alguns navegadores não deixam avançar o player).
+- Uma rodada da suíte teve 1 falha que não se repetiu em 4 rodadas seguidas: investigar teste instável (possivelmente
+  dependente de horário/segundo).
+- Preencher o hash do commit da etapa 12 na tabela.
 
 ### Como os anexos funcionam (etapa 6)
 - Até 5 imagens JPG/PNG/WebP de 5 MB (`LetterAttachment::MAX_PER_LETTER`, `MAX_SIZE_KB`, `ALLOWED_TYPES`); o tipo é verificado pelo
@@ -206,8 +224,7 @@ Ferramentas: o projeto tem o **Laravel Boost** (servidor MCP em `.mcp.json`, dir
 - O ESLint acusa `vue/no-mutating-props` nos componentes de formulário (`LetterFormFields`, `AttachmentPicker`, `GoalsEditor`, `VoiceRecorder`) (o form do Inertia é passado como prop).
   Padrão herdado da etapa 3; resolver com `defineModel` ou desativando a regra para esses componentes.
 - MySQL não está instalado: o desenvolvimento usa SQLite. E-mails vão para `storage/logs/laravel.log` (instalar Mailpit).
-- Telas de login, cadastro e configurações ainda em inglês (etapa 9/10).
-- Não há "reenviar link de confirmação" para visitantes (etapa 10).
+- Não há "reenviar link de confirmação" para visitantes (etapa 13).
 - `npx vue-tsc --noEmit` falha por configuração herdada do starter kit (`tsconfig` aponta para tipos inexistentes); o build funciona.
 - 30 avisos de vulnerabilidade do `npm audit` nas dependências do starter kit, não analisados.
 
