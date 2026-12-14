@@ -3,12 +3,15 @@ import NavFooter from '@/components/NavFooter.vue';
 import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
-import { type NavItem } from '@/types';
-import { Link } from '@inertiajs/vue3';
-import { Mail, PenLine } from 'lucide-vue-next';
+import { type NavItem, type SharedData } from '@/types';
+import { Link, usePage } from '@inertiajs/vue3';
+import { Mail, PenLine, Shield, Users } from 'lucide-vue-next';
+import { computed } from 'vue';
 import AppLogo from './AppLogo.vue';
 
-const mainNavItems: NavItem[] = [
+const page = usePage<SharedData>();
+
+const mainNavItems = computed<NavItem[]>(() => [
     {
         title: 'Minhas cartas',
         href: '/dashboard',
@@ -19,7 +22,13 @@ const mainNavItems: NavItem[] = [
         href: '/',
         icon: PenLine,
     },
-];
+    {
+        title: 'Criar cápsula',
+        href: '/capsulas/nova',
+        icon: Users,
+    },
+    ...(page.props.auth.user?.is_admin ? [{ title: 'Administração', href: '/admin', icon: Shield }] : []),
+]);
 
 const footerNavItems: NavItem[] = [];
 </script>

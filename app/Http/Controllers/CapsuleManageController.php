@@ -89,7 +89,7 @@ class CapsuleManageController extends Controller
                 'canCancel' => $canEdit,
                 'cancelUrl' => $urls['cancel'],
             ],
-            'contributions' => $capsule->contributions()->confirmed()->orderBy('confirmed_at')->get()
+            'contributions' => $capsule->contributions()->confirmed()->orderBy('confirmed_at')->orderBy('id')->get()
                 ->map(fn (CapsuleContribution $c) => [
                     'id' => $c->id,
                     'authorName' => $c->author_name,

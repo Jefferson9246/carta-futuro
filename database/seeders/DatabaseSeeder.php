@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\LetterStatus;
 use App\Models\Capsule;
 use App\Models\CapsuleContribution;
 use App\Models\Letter;
@@ -48,8 +49,14 @@ class DatabaseSeeder extends Seeder
         }
         $this->command?->info('Abrir carta entregue: '.route('letters.open', $delivered->issueOpenToken()));
 
-        // Cartas de visitantes
+        // Cartas de visitantes (uma com falha de entrega, para o painel admin)
         Letter::factory()->count(3)->create();
+        Letter::factory()->toSomeoneElse()->create([
+            'status' => LetterStatus::Failed,
+            'deliver_at' => now()->subDay(),
+            'attempts' => 5,
+            'failure_reason' => 'Connection could not be established with host smtp.example.com',
+        ]);
         Letter::factory()->scheduled()->count(3)->create();
 
         // Cápsulas: uma recebendo mensagens (do usuário de teste) e uma já aberta.

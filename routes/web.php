@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\CapsuleController;
 use App\Http\Controllers\CapsuleInviteController;
 use App\Http\Controllers\CapsuleManageController;
@@ -78,6 +79,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->scopeBindings()
             ->name('attachments.show');
     });
+});
+
+// Painel administrativo
+Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/', [AdminController::class, 'dashboard'])->name('dashboard');
+    Route::get('cartas', [AdminController::class, 'letters'])->name('letters');
+    Route::post('cartas/{letter}/reenviar', [AdminController::class, 'retryLetter'])->whereUuid('letter')->name('letters.retry');
+    Route::get('capsulas', [AdminController::class, 'capsules'])->name('capsules');
+    Route::post('capsulas/{capsule}/reabrir', [AdminController::class, 'retryCapsule'])->whereUuid('capsule')->name('capsules.retry');
+    Route::get('usuarios', [AdminController::class, 'users'])->name('users');
 });
 
 require __DIR__.'/settings.php';

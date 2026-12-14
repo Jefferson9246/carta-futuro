@@ -28,7 +28,7 @@ class CapsuleOpenController extends Controller
                 'openDate' => $capsule->formattedOpenDate(),
             ],
             'viewerName' => $contribution?->author_name ?? $capsule->organizer_name,
-            'contributions' => $capsule->contributions()->confirmed()->orderBy('confirmed_at')->get()
+            'contributions' => $capsule->contributions()->confirmed()->orderBy('confirmed_at')->orderBy('id')->get()
                 ->map(fn (CapsuleContribution $c) => [
                     'id' => $c->id,
                     'authorName' => $c->author_name,
