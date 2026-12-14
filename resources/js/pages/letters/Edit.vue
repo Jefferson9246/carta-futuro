@@ -2,13 +2,14 @@
 import LetterFormFields from '@/components/letters/LetterFormFields.vue';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
-import type { BreadcrumbItem, LetterFormData } from '@/types';
+import type { BreadcrumbItem, LetterAttachmentItem, LetterFormData } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { LoaderCircle } from 'lucide-vue-next';
 
 const props = defineProps<{
     letterId: string;
     values: LetterFormData;
+    attachments: LetterAttachmentItem[];
     maxYearsAhead: number;
 }>();
 
@@ -21,7 +22,11 @@ const breadcrumbs: BreadcrumbItem[] = [
 const form = useForm<LetterFormData>({ ...props.values });
 
 const submit = () => {
-    form.put(route('my-letters.update', props.letterId), { preserveScroll: true });
+    // Arquivos só seguem em multipart via POST; o _method faz o Laravel tratar como PUT.
+    form.transform((data) => ({ ...data, _method: 'put' })).post(route('my-letters.update', props.letterId), {
+        preserveScroll: true,
+        forceFormData: true,
+    });
 };
 </script>
 
@@ -32,7 +37,7 @@ const submit = () => {
         <form @submit.prevent="submit" class="mx-auto grid w-full max-w-3xl gap-6 p-4 sm:p-6">
             <h1 class="text-2xl font-semibold tracking-tight">Editar carta</h1>
 
-            <LetterFormFields :form="form" :max-years-ahead="maxYearsAhead" />
+            <LetterFormFields :form="form" :max-years-ahead="maxYearsAhead" :existing-attachments="attachments" />
 
             <div class="flex justify-end gap-2">
                 <Button variant="outline" as-child>

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\LetterAttachmentController;
 use App\Http\Controllers\LetterConfirmationController;
 use App\Http\Controllers\LetterController;
 use App\Http\Controllers\LetterManageController;
@@ -17,6 +18,11 @@ Route::prefix('cartas')->name('letters.')->group(function () {
     Route::post('gerenciar/{token}/cancelar', [LetterManageController::class, 'cancel'])
         ->middleware('throttle:20,1')
         ->name('cancel');
+    Route::get('gerenciar/{token}/anexos/{attachment}', [LetterAttachmentController::class, 'showForToken'])
+        ->name('attachments.show');
+    Route::delete('gerenciar/{token}/anexos/{attachment}', [LetterAttachmentController::class, 'destroyForToken'])
+        ->middleware('throttle:20,1')
+        ->name('attachments.destroy');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
@@ -28,6 +34,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('/', [MyLettersController::class, 'update'])->name('update');
         Route::post('cancelar', [MyLettersController::class, 'cancel'])->name('cancel');
         Route::post('agendar', [MyLettersController::class, 'confirm'])->name('confirm');
+        Route::get('anexos/{attachment}', [LetterAttachmentController::class, 'show'])
+            ->scopeBindings()
+            ->name('attachments.show');
     });
 });
 

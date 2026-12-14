@@ -22,7 +22,7 @@ class MyLettersController extends Controller
 {
     public function index(Request $request): Response
     {
-        $letters = $request->user()->letters()->orderBy('deliver_at')->get();
+        $letters = $request->user()->letters()->withCount('attachments')->orderBy('deliver_at')->get();
 
         $upcoming = [LetterStatus::AwaitingConfirmation, LetterStatus::Scheduled, LetterStatus::Sending];
 
@@ -38,6 +38,8 @@ class MyLettersController extends Controller
     {
         Gate::authorize('view', $letter);
 
+        $letter->load('attachments');
+
         return Inertia::render('letters/Show', [
             'letter' => LetterPresenter::detail($letter),
             'canConfirm' => Gate::allows('confirm', $letter),
@@ -51,6 +53,7 @@ class MyLettersController extends Controller
         return Inertia::render('letters/Edit', [
             'letterId' => $letter->id,
             'values' => LetterPresenter::formValues($letter),
+            'attachments' => LetterPresenter::ownerAttachments($letter),
             'maxYearsAhead' => StoreLetterRequest::MAX_YEARS_AHEAD,
         ]);
     }

@@ -2,10 +2,12 @@
 
 namespace App\Http\Requests;
 
+use App\Models\LetterAttachment;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\File;
 
 class StoreLetterRequest extends FormRequest
 {
@@ -39,6 +41,12 @@ class StoreLetterRequest extends FormRequest
             'recipient_email' => ['required_if:recipient_type,other', 'nullable', 'email:rfc', 'max:255'],
             'recipient_name' => ['nullable', 'string', 'max:100'],
 
+            'attachments' => ['nullable', 'array', 'max:'.LetterAttachment::MAX_PER_LETTER],
+            'attachments.*' => [
+                'bail',
+                File::image()->types(LetterAttachment::ALLOWED_TYPES)->max(LetterAttachment::MAX_SIZE_KB),
+            ],
+
             // Honeypot anti-robô: campo invisível que deve ficar vazio.
             'website' => ['prohibited'],
         ];
@@ -59,6 +67,11 @@ class StoreLetterRequest extends FormRequest
             'deliver_on.after_or_equal' => 'A data de entrega precisa ser a partir de amanhã.',
             'deliver_on.before_or_equal' => 'A data de entrega pode ser no máximo daqui a '.self::MAX_YEARS_AHEAD.' anos.',
             'timezone.timezone' => 'Fuso horário inválido.',
+            'attachments.max' => 'Anexe no máximo :max imagens.',
+            'attachments.*.uploaded' => 'Não foi possível enviar esta imagem. Tente um arquivo menor.',
+            'attachments.*.image' => 'Envie apenas imagens JPG, PNG ou WebP.',
+            'attachments.*.mimes' => 'Envie apenas imagens JPG, PNG ou WebP.',
+            'attachments.*.max' => 'Cada imagem pode ter no máximo '.(LetterAttachment::MAX_SIZE_KB / 1024).' MB.',
             'website.prohibited' => 'Não foi possível enviar a carta.',
         ];
     }

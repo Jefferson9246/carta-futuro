@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\URL;
 
 class CreateLetter
 {
+    public function __construct(private AttachLetterImages $attachImages) {}
+
     /** Horário local em que as cartas são entregues. */
     public const DELIVERY_TIME = '09:00';
 
@@ -45,6 +47,8 @@ class CreateLetter
             'status' => $trusted ? LetterStatus::Scheduled : LetterStatus::AwaitingConfirmation,
             'confirmed_at' => $trusted ? now() : null,
         ]);
+
+        $this->attachImages->handle($letter, $data['attachments'] ?? []);
 
         if ($trusted) {
             $token = $letter->issueManageToken();

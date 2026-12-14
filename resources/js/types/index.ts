@@ -55,10 +55,19 @@ export interface LetterSummary {
     isToSelf: boolean;
     recipient: string;
     isChangeable: boolean;
+    attachmentsCount: number;
+}
+
+export interface LetterAttachmentItem {
+    id: number;
+    name: string;
+    size: number;
+    url: string;
 }
 
 export interface LetterDetail extends LetterSummary {
     body: string;
+    attachments: LetterAttachmentItem[];
 }
 
 export interface LetterFormData {
@@ -71,5 +80,7 @@ export interface LetterFormData {
     recipient_type: 'self' | 'other';
     recipient_email: string;
     recipient_name: string;
+    attachments: File[];
+    remove_attachments?: number[];
     website?: string;
 }

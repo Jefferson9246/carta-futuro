@@ -2,15 +2,27 @@
 
 namespace App\Models;
 
+use Database\Factories\LetterAttachmentFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class LetterAttachment extends Model
 {
-    /** @use HasFactory<\Database\Factories\LetterAttachmentFactory> */
+    /** @use HasFactory<LetterAttachmentFactory> */
     use HasFactory;
+
+    /** Disco privado (storage/app/private): os anexos nunca ficam públicos. */
+    public const DISK = 'local';
+
+    public const MAX_PER_LETTER = 5;
+
+    public const MAX_SIZE_KB = 5 * 1024;
+
+    /** @var list<string> */
+    public const ALLOWED_TYPES = ['jpg', 'jpeg', 'png', 'webp'];
 
     /**
      * @var list<string>
@@ -39,6 +51,20 @@ class LetterAttachment extends Model
         static::deleted(function (LetterAttachment $attachment) {
             Storage::disk($attachment->disk)->delete($attachment->path);
         });
+    }
+
+    /**
+     * Resposta HTTP que exibe a imagem no navegador. Os cabeçalhos impedem
+     * que o arquivo seja interpretado como outra coisa além de imagem.
+     */
+    public function inlineResponse(): StreamedResponse
+    {
+        return Storage::disk($this->disk)->response($this->path, $this->original_name, [
+            'Content-Type' => $this->mime,
+            'Cache-Control' => 'private, max-age=86400',
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; sandbox",
+        ]);
     }
 
     /**

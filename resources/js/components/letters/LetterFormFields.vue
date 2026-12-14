@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
+import AttachmentPicker from '@/components/letters/AttachmentPicker.vue';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import type { LetterFormData } from '@/types';
+import type { LetterAttachmentItem, LetterFormData } from '@/types';
 import type { InertiaForm } from '@inertiajs/vue3';
 
 /**
@@ -12,6 +13,7 @@ import type { InertiaForm } from '@inertiajs/vue3';
 const props = defineProps<{
     form: InertiaForm<LetterFormData>;
     maxYearsAhead: number;
+    existingAttachments?: LetterAttachmentItem[];
 }>();
 
 /** Data local no formato YYYY-MM-DD. */
@@ -68,10 +70,12 @@ const choiceClass = (active: boolean) =>
             maxlength="20000"
             required
             placeholder="Como você está? O que mudou desde hoje?"
-            class="w-full rounded-md border border-input bg-transparent px-3 py-2 font-serif text-base leading-relaxed shadow-sm placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+            class="w-full rounded-md border border-input bg-transparent px-3 py-2 font-serif text-base leading-relaxed shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         />
         <InputError :message="form.errors.body" />
     </div>
+
+    <AttachmentPicker :form="form" :existing="existingAttachments" />
 
     <div class="grid gap-2">
         <Label for="deliver_on">Entregar em</Label>
@@ -124,5 +128,4 @@ const choiceClass = (active: boolean) =>
     </div>
 
     <slot name="sender" />
-
 </template>

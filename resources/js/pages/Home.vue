@@ -33,6 +33,7 @@ const form = useForm<LetterFormData>({
     recipient_type: 'self',
     recipient_email: '',
     recipient_name: '',
+    attachments: [],
     website: '',
 });
 
@@ -45,17 +46,16 @@ const submit = () => {
     <Head title="Escreva uma carta para o futuro" />
 
     <PublicLayout>
-        <section class="mx-auto max-w-2xl pt-10 pb-8 text-center">
+        <section class="mx-auto max-w-2xl pb-8 pt-10 text-center">
             <h1 class="font-serif text-4xl font-semibold tracking-tight sm:text-5xl">Escreva hoje. Leia no futuro.</h1>
             <p class="mt-4 text-lg text-stone-600 dark:text-stone-400">
-                Escreva uma carta para você (ou para alguém) e escolha quando ela deve chegar. Nós guardamos e entregamos por e-mail na data
-                certa.
+                Escreva uma carta para você (ou para alguém) e escolha quando ela deve chegar. Nós guardamos e entregamos por e-mail na data certa.
             </p>
         </section>
 
         <form
             @submit.prevent="submit"
-            class="mx-auto grid max-w-2xl gap-6 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8 dark:border-stone-800 dark:bg-stone-900"
+            class="mx-auto grid max-w-2xl gap-6 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm dark:border-stone-800 dark:bg-stone-900 sm:p-8"
         >
             <LetterFormFields :form="form" :max-years-ahead="maxYearsAhead">
                 <template #sender>
@@ -75,7 +75,8 @@ const submit = () => {
                         </p>
                     </div>
                     <p v-else class="text-sm text-stone-600 dark:text-stone-400">
-                        Enviando como <strong>{{ user.email }}</strong>.
+                        Enviando como <strong>{{ user.email }}</strong
+                        >.
                     </p>
                 </template>
             </LetterFormFields>

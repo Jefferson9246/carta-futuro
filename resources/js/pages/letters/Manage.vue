@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import AttachmentGallery from '@/components/letters/AttachmentGallery.vue';
 import { Button } from '@/components/ui/button';
 import PublicLayout from '@/layouts/PublicLayout.vue';
+import type { LetterAttachmentItem } from '@/types';
 import { Head, useForm } from '@inertiajs/vue3';
 
 const props = defineProps<{
@@ -14,6 +16,7 @@ const props = defineProps<{
         isToSelf: boolean;
         recipient: string;
         isChangeable: boolean;
+        attachments: LetterAttachmentItem[];
     };
 }>();
 
@@ -23,6 +26,11 @@ const cancel = () => {
     if (!confirm('Cancelar esta carta? Ela não será enviada e isso não pode ser desfeito.')) return;
     form.post(route('letters.cancel', props.token), { preserveScroll: true });
 };
+
+const removeAttachment = (attachment: LetterAttachmentItem) => {
+    if (!confirm(`Remover a imagem "${attachment.name}" da carta?`)) return;
+    form.delete(route('letters.attachments.destroy', [props.token, attachment.id]), { preserveScroll: true });
+};
 </script>
 
 <template>
@@ -30,11 +38,15 @@ const cancel = () => {
 
     <PublicLayout>
         <div class="mx-auto mt-10 max-w-2xl">
-            <div class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8 dark:border-stone-800 dark:bg-stone-900">
+            <div class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm dark:border-stone-800 dark:bg-stone-900 sm:p-8">
                 <div class="flex flex-wrap items-center gap-2 text-xs">
                     <span
                         class="rounded-full px-2.5 py-1 font-medium"
-                        :class="letter.status === 'cancelled' ? 'bg-stone-200 text-stone-700 dark:bg-stone-800 dark:text-stone-300' : 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200'"
+                        :class="
+                            letter.status === 'cancelled'
+                                ? 'bg-stone-200 text-stone-700 dark:bg-stone-800 dark:text-stone-300'
+                                : 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200'
+                        "
                     >
                         {{ letter.statusLabel }}
                     </span>
@@ -45,7 +57,15 @@ const cancel = () => {
                     Entrega em {{ letter.deliveryDate }} · {{ letter.isToSelf ? 'para você' : `para ${letter.recipient}` }}
                 </p>
 
-                <div class="mt-6 font-serif leading-relaxed whitespace-pre-line text-stone-700 dark:text-stone-300">{{ letter.body }}</div>
+                <div class="mt-6 whitespace-pre-line font-serif leading-relaxed text-stone-700 dark:text-stone-300">{{ letter.body }}</div>
+
+                <AttachmentGallery
+                    :attachments="letter.attachments"
+                    :removable="letter.isChangeable"
+                    :disabled="form.processing"
+                    class="mt-6"
+                    @remove="removeAttachment"
+                />
             </div>
 
             <div v-if="letter.isChangeable" class="mt-6 flex justify-end">

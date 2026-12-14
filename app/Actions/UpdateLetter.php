@@ -7,6 +7,8 @@ use Carbon\CarbonImmutable;
 
 class UpdateLetter
 {
+    public function __construct(private AttachLetterImages $attachImages) {}
+
     /**
      * @param  array<string, mixed>  $data  Dados validados por UpdateLetterRequest
      */
@@ -26,6 +28,13 @@ class UpdateLetter
         ]);
 
         $letter->save();
+
+        // Apaga um a um para que os arquivos também saiam do disco.
+        if (! empty($data['remove_attachments'])) {
+            $letter->attachments()->whereIn('id', $data['remove_attachments'])->get()->each->delete();
+        }
+
+        $this->attachImages->handle($letter, $data['attachments'] ?? []);
 
         return $letter;
     }

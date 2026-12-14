@@ -3,6 +3,8 @@
 namespace App\Support;
 
 use App\Models\Letter;
+use App\Models\LetterAttachment;
+use Closure;
 
 /**
  * Converte cartas para os dados que as páginas Vue recebem.
@@ -26,6 +28,7 @@ class LetterPresenter
             'isToSelf' => $letter->is_to_self,
             'recipient' => $letter->recipient_name ?: $letter->recipient_email,
             'isChangeable' => $letter->isChangeable(),
+            'attachmentsCount' => $letter->attachments_count ?? $letter->attachments()->count(),
         ];
     }
 
@@ -37,7 +40,38 @@ class LetterPresenter
         return [
             ...self::summary($letter),
             'body' => $letter->body,
+            'attachments' => self::ownerAttachments($letter),
         ];
+    }
+
+    /**
+     * Anexos com URLs para o dono logado.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function ownerAttachments(Letter $letter): array
+    {
+        return self::attachments($letter, fn (LetterAttachment $a) => route('my-letters.attachments.show', [$letter, $a]));
+    }
+
+    /**
+     * Lista de anexos. A URL depende de quem vê: o dono logado ou o link de gerenciamento.
+     *
+     * @param  Closure(LetterAttachment): string  $url
+     * @return list<array<string, mixed>>
+     */
+    public static function attachments(Letter $letter, Closure $url): array
+    {
+        return $letter->attachments
+            ->sortBy('id')
+            ->map(fn (LetterAttachment $a) => [
+                'id' => $a->id,
+                'name' => $a->original_name,
+                'size' => $a->size,
+                'url' => $url($a),
+            ])
+            ->values()
+            ->all();
     }
 
     /**
@@ -56,6 +90,8 @@ class LetterPresenter
             'recipient_type' => $letter->is_to_self ? 'self' : 'other',
             'recipient_email' => $letter->is_to_self ? '' : $letter->recipient_email,
             'recipient_name' => $letter->recipient_name ?? '',
+            'attachments' => [],
+            'remove_attachments' => [],
         ];
     }
 }

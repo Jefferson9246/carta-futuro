@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AttachmentGallery from '@/components/letters/AttachmentGallery.vue';
 import LetterStatusBadge from '@/components/letters/LetterStatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -59,7 +60,9 @@ const schedule = () => action.post(route('my-letters.confirm', props.letter.id),
                     {{ letter.isToSelf ? 'para você' : `para ${letter.recipient}` }}
                 </p>
 
-                <div class="mt-6 font-serif leading-relaxed whitespace-pre-line">{{ letter.body }}</div>
+                <div class="mt-6 whitespace-pre-line font-serif leading-relaxed">{{ letter.body }}</div>
+
+                <AttachmentGallery :attachments="letter.attachments" class="mt-6" />
             </article>
 
             <div v-if="letter.isChangeable" class="flex justify-end gap-2">

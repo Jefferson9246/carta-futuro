@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Enums\LetterStatus;
 use App\Models\Letter;
+use App\Models\LetterAttachment;
+use App\Support\LetterPresenter;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -28,6 +30,10 @@ class LetterManageController extends Controller
                 'isToSelf' => $letter->is_to_self,
                 'recipient' => $letter->recipient_name ?: $letter->recipient_email,
                 'isChangeable' => $letter->isChangeable(),
+                'attachments' => LetterPresenter::attachments(
+                    $letter,
+                    fn (LetterAttachment $a) => route('letters.attachments.show', [$token, $a]),
+                ),
             ],
         ]);
     }

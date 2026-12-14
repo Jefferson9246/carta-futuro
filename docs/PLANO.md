@@ -111,9 +111,9 @@ Enum PHP para `status`. (As colunas `visibility` e `moderation_status` existiram
 | 3. Escrever carta como visitante + confirmação por e-mail | ✅ Feita | `a7e2da4` |
 | 4. Entrega automática (comando agendado + job + e-mail) | ✅ Feita | `a0412a8` |
 | 5. Painel "minhas cartas" + vínculo de cartas de visitante | ✅ Feita | `5fe57c0` |
-| Revisão do roadmap: mural removido, diferenciais adicionados | ✅ Feita | ver `git log` |
-| 6. Anexos de imagem | ⏳ Próxima | |
-| 7. Abertura na web + carta selada | Pendente | |
+| Revisão do roadmap: mural removido, diferenciais adicionados | ✅ Feita | `208de82` |
+| 6. Anexos de imagem | ✅ Feita | ver `git log` |
+| 7. Abertura na web + carta selada | ⏳ Próxima | |
 | 8. Metas e previsões + resposta ao eu do passado | Pendente | |
 | 9. Data surpresa + mensagem de voz | Pendente | |
 | 10. Cápsula em grupo | Pendente | |
@@ -123,13 +123,27 @@ Enum PHP para `status`. (As colunas `visibility` e `moderation_status` existiram
 
 Ferramentas: o projeto tem o **Laravel Boost** (servidor MCP em `.mcp.json`, diretrizes em `AGENTS.md`, importado pelo `CLAUDE.md`).
 
-### Notas para a etapa 6
-- `LetterAttachment` (model, migration e factory) já existe; apagar o anexo remove o arquivo do disco.
-- `FutureLetterMail::attachments()` já anexa os arquivos na entrega. Falta o upload no formulário
-  (`LetterFormFields.vue`, `StoreLetterRequest`, `CreateLetter`), a exibição/remoção no painel e na página de gerenciamento.
-- Regras: até 5 imagens jpg/png/webp, 5 MB cada, disco privado `local` (`storage/app/private`). Na etapa 7 as imagens passam a aparecer também na página de abertura.
+### Notas para a etapa 7 (abertura na web + carta selada)
+- Hoje `FutureLetterMail` manda o texto e anexa as imagens (`attachments()`). Na etapa 7 o e-mail vira um aviso com link secreto
+  (token com hash, como o `manage_token`) para `letters/Open.vue`; as imagens passam a ser servidas por uma rota desse token,
+  no mesmo esquema de `LetterAttachmentController` (`inlineResponse()` com `nosniff` e CSP `sandbox`).
+- "Selar": coluna booleana `is_sealed`. Selada, a carta não mostra corpo nem anexos no painel e no link de gerenciamento e não pode
+  ser editada (só cancelada). `LetterPolicy::update`, `LetterPresenter::detail` e `LetterManageController` precisam respeitar isso.
+- Componentes prontos para reaproveitar: `AttachmentGallery.vue` (miniaturas) e `AttachmentPicker.vue` (upload com prévia).
+
+### Como os anexos funcionam (etapa 6)
+- Até 5 imagens JPG/PNG/WebP de 5 MB (`LetterAttachment::MAX_PER_LETTER`, `MAX_SIZE_KB`, `ALLOWED_TYPES`); o tipo é verificado pelo
+  conteúdo. Ficam em `storage/app/private/letters/{id}/` com nome aleatório.
+- Rotas: `my-letters.attachments.show` (dono logado, scoped binding) e `letters.attachments.show/destroy` (link de gerenciamento).
+- A edição envia `multipart` via POST com `_method=put`; `UpdateLetterRequest::after()` conta os anexos mantidos e os novos.
 
 ### Pendências conhecidas
+- **Limites do PHP local:** `C:\php\php.ini` tem `upload_max_filesize=2M` e `post_max_size=8M`, abaixo dos 5 MB por imagem.
+  Para testar uploads grandes em dev, subir para `upload_max_filesize=6M` e `post_max_size=40M` (em produção também).
+  Acima de `post_max_size` o Laravel responde 413 sem mensagem amigável (tratar na etapa 13).
+- A extensão GD não está ativa (não é usada; os testes de anexo usam PNG real embutido).
+- O ESLint acusa `vue/no-mutating-props` em `LetterFormFields.vue`/`AttachmentPicker.vue` (o form do Inertia é passado como prop).
+  Padrão herdado da etapa 3; resolver com `defineModel` ou desativando a regra para esses componentes.
 - MySQL não está instalado: o desenvolvimento usa SQLite. E-mails vão para `storage/logs/laravel.log` (instalar Mailpit).
 - Telas de login, cadastro e configurações ainda em inglês (etapa 9/10).
 - Não há "reenviar link de confirmação" para visitantes (etapa 10).
