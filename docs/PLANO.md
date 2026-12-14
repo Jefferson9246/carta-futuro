@@ -1,0 +1,128 @@
+# Plano — "Carta para o Futuro" (Laravel + Vue, inspirado no future.me)
+
+## Contexto
+Criar um site onde qualquer pessoa escreve uma carta e escolhe uma data futura; na data, a carta chega por e-mail (para si mesma ou para outra pessoa). Inspiração funcional no future.me, mas com identidade visual, nome e textos próprios (não copiar marca, layout ou conteúdo do site).
+
+Decisões já tomadas:
+- **Stack:** Laravel (versão estável mais recente) + **Inertia.js + Vue 3** (projeto único, sem API separada), TypeScript, Tailwind.
+- **Contas:** escrever **sem conta** (só e-mail, confirmado por link) **ou** com conta (painel "minhas cartas").
+- **Recursos da v1:** cartas públicas anônimas, envio para outra pessoa, anexos de imagem, painel administrativo.
+- **Infra:** MySQL + SMTP configurável (Mailpit/Mailtrap em dev; Brevo/SES/Resend em produção).
+
+Ambiente verificado: PHP 8.4, Composer, Node 22, Git instalados. **MySQL não está no PATH** — instalar (MySQL/MariaDB, Laragon ou Docker) ou começar com SQLite em dev e trocar depois.
+
+Idioma: interface em **PT-BR**, com textos em arquivos de tradução (pronto para i18n futuro).
+
+## Arquitetura
+- Criar o projeto com o starter kit oficial **Laravel + Vue** (Inertia, Vue 3, TS, Tailwind, autenticação com verificação de e-mail já pronta).
+- **Fila** com driver `database` (jobs de envio de e-mail) e **Scheduler** do Laravel (cron chamando `schedule:run` a cada minuto).
+- Arquivos de anexo em disco **privado** (`storage/app/private`), nunca públicos.
+- Corpo da carta **criptografado no banco** (cast `encrypted`) — privacidade é central no produto.
+
+## Modelo de dados
+**users** — campos padrão + `is_admin` (bool).
+
+**letters**
+- `id` (UUID), `user_id` (nullable — carta de visitante)
+- `sender_email`, `sender_name` (opcional)
+- `recipient_email`, `recipient_name` (opcional), `is_to_self` (bool)
+- `subject`, `body` (encrypted), `deliver_at` (datetime UTC), `timezone`
+- `visibility`: `private` | `public_anonymous`
+- `moderation_status`: `pending` | `approved` | `rejected` (só para públicas)
+- `status`: `awaiting_confirmation` | `scheduled` | `sending` | `delivered` | `failed` | `cancelled`
+- `confirmed_at`, `delivered_at`, `failure_reason`, `attempts`
+- `manage_token` (hash) — link secreto para visitante gerenciar/cancelar
+
+**letter_attachments** — `letter_id`, `path`, `original_name`, `mime`, `size`.
+
+Enums PHP para `status`, `visibility`, `moderation_status`.
+
+## Fluxos principais
+1. **Escrever (visitante):** formulário → valida → cria carta `awaiting_confirmation` → e-mail com link **assinado** (`URL::temporarySignedRoute`, 48h) → ao clicar vira `scheduled` e recebe e-mail "carta agendada" com link de gerenciamento.
+2. **Escrever (logado com e-mail verificado):** vai direto para `scheduled`.
+3. **Vincular cartas:** ao criar conta e verificar o e-mail, cartas de visitante com o mesmo `sender_email` passam a aparecer no painel.
+4. **Entrega:** comando `letters:dispatch-due` (agendado a cada minuto) pega cartas `scheduled` com `deliver_at <= now()`, marca `sending` e despacha `DeliverLetterJob` → `FutureLetterMail` (com anexos) → `delivered`; em erro, retry com backoff e depois `failed`.
+5. **Cancelar/editar:** até a entrega, pelo painel ou pelo link de gerenciamento.
+6. **Carta para outra pessoa:** remetente confirma o próprio e-mail; destinatário só recebe na data, com o nome do remetente (se informado).
+7. **Carta pública:** fica anônima (sem e-mails, nomes ou anexos), entra na fila de moderação e só aparece no mural após aprovação do admin.
+
+## Regras e segurança
+- Data mínima: amanhã; máxima: 50 anos. Fuso horário detectado no navegador e editável.
+- Anexos: até 5 imagens (jpg/png/webp), 5 MB cada; validação de MIME real.
+- Rate limiting por IP/e-mail na criação e no reenvio de confirmação; honeypot; **Cloudflare Turnstile** opcional para visitantes (anti-spam, já que o site envia e-mail).
+- Links de confirmação assinados e com validade; `manage_token` armazenado como hash.
+- Admin protegido por middleware `admin` (gate `is_admin`).
+
+## Páginas (Vue/Inertia) — `resources/js/pages/`
+- `Home.vue` — hero + formulário de escrita (editor simples, data, destinatário, visibilidade, anexos)
+- `Letters/Confirmed.vue`, `Letters/Manage.vue` (via token)
+- `Public/Index.vue` (mural paginado), `Public/Show.vue`
+- `Dashboard.vue` — minhas cartas (agendadas/entregues), editar/cancelar
+- Páginas de autenticação (vêm do starter kit)
+- `Admin/Dashboard.vue` (estatísticas), `Admin/Moderation.vue`, `Admin/Letters.vue` (lista sem mostrar o conteúdo privado)
+- Páginas estáticas: Sobre, Privacidade, Termos
+
+## Arquivos-chave no backend
+- `app/Models/Letter.php`, `app/Models/LetterAttachment.php`, `app/Enums/*`
+- `app/Http/Controllers/LetterController.php`, `LetterConfirmationController.php`, `LetterManageController.php`, `PublicLetterController.php`, `DashboardController.php`, `Admin/*Controller.php`
+- `app/Http/Requests/StoreLetterRequest.php`
+- `app/Actions/CreateLetter.php`, `ConfirmLetter.php`, `ClaimGuestLetters.php`
+- `app/Console/Commands/DispatchDueLetters.php` + agendamento em `routes/console.php`
+- `app/Jobs/DeliverLetterJob.php`
+- `app/Mail/ConfirmLetterMail.php`, `LetterScheduledMail.php`, `FutureLetterMail.php` (Markdown mail com visual próprio)
+- `database/migrations/*`, `database/factories/LetterFactory.php`, seeder com admin de teste
+
+## Etapas de implementação
+1. Criar o projeto (starter kit Vue), configurar `.env` (MySQL ou SQLite, Mailpit), Git inicial.
+2. Migrations, models, enums, factories.
+3. Fluxo de escrita de visitante + confirmação por e-mail.
+4. Comando agendado + job de entrega + e-mails.
+5. Painel do usuário logado + vínculo de cartas de visitante.
+6. Anexos de imagem.
+7. Cartas públicas + mural + moderação.
+8. Painel administrativo e estatísticas.
+9. Identidade visual (nome, cores, tipografia, landing page) e páginas estáticas.
+10. Anti-spam, rate limits, polimento e testes.
+
+## Verificação
+- Testes **PHPUnit** (o projeto não usa Pest): criação (visitante/logado), confirmação com link assinado válido/expirado, entrega com `Carbon::setTestNow`/`travelTo` + `Mail::fake()`, cancelamento, moderação, permissões de admin, validação de anexos.
+- Local: `composer run dev` (servidor + Vite + fila), Mailpit para ver os e-mails, `php artisan schedule:work` para o scheduler; criar uma carta com data próxima (ou ajustar `deliver_at` no banco) e ver o e-mail chegar com anexos.
+- Conferir a interface no navegador embutido (escrever, confirmar, painel, mural, admin).
+
+## Pontos em aberto (decidir ao longo do caminho)
+- Nome e identidade visual do site.
+- Hospedagem de produção (VPS com Forge/Ploi, Laravel Cloud etc.) e provedor de e-mail definitivo.
+
+## Progresso (atualizado em 14/12/2026)
+
+| Etapa | Situação | Commit |
+|---|---|---|
+| 1. Projeto inicial (Laravel 12 + Vue/Inertia) | ✅ Feita | `98fc7c2` |
+| 2. Modelo de dados (enums, migrations, models, factories) | ✅ Feita | `eac1cd6` |
+| 3. Escrever carta como visitante + confirmação por e-mail | ✅ Feita | `a7e2da4` |
+| 4. Entrega automática (comando agendado + job + e-mail) | ✅ Feita | `a0412a8` |
+| 5. Painel "minhas cartas" + vínculo de cartas de visitante | ✅ Feita | `5fe57c0` |
+| 6. Anexos de imagem | ⏳ Próxima | |
+| 7. Cartas públicas + mural + moderação | Pendente | |
+| 8. Painel administrativo | Pendente | |
+| 9. Identidade visual e páginas estáticas | Pendente | |
+| 10. Anti-spam, polimento e testes | Pendente | |
+
+### Notas para a etapa 6
+- `LetterAttachment` (model, migration e factory) já existe; apagar o anexo remove o arquivo do disco.
+- `FutureLetterMail::attachments()` já anexa os arquivos na entrega. Falta o upload no formulário
+  (`LetterFormFields.vue`, `StoreLetterRequest`, `CreateLetter`), a exibição/remoção no painel e na página de gerenciamento.
+- Regras: até 5 imagens jpg/png/webp, 5 MB cada, disco privado `local` (`storage/app/private`). Cartas públicas nunca exibem anexos.
+
+### Pendências conhecidas
+- MySQL não está instalado: o desenvolvimento usa SQLite. E-mails vão para `storage/logs/laravel.log` (instalar Mailpit).
+- Telas de login, cadastro e configurações ainda em inglês (etapa 9/10).
+- Não há "reenviar link de confirmação" para visitantes (etapa 10).
+- `npx vue-tsc --noEmit` falha por configuração herdada do starter kit (`tsconfig` aponta para tipos inexistentes); o build funciona.
+- 30 avisos de vulnerabilidade do `npm audit` nas dependências do starter kit, não analisados.
+
+### Como rodar
+- `composer run dev` — servidor, Vite e fila.
+- `php artisan schedule:work` — em outro terminal, para a entrega automática.
+- `php artisan migrate:fresh --seed` — dados de exemplo (`admin@example.com` e `test@example.com`, senha `password`).
+- `php artisan test` — suíte de testes.
