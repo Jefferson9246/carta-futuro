@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -14,7 +15,7 @@ use Illuminate\Notifications\Notifiable;
  */
 class User extends Authenticatable implements MustVerifyEmail
 {
-    /** @use HasFactory<\Database\Factories\UserFactory> */
+    /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
     /**
@@ -58,6 +59,16 @@ class User extends Authenticatable implements MustVerifyEmail
     public function letters(): HasMany
     {
         return $this->hasMany(Letter::class);
+    }
+
+    /**
+     * Cápsulas em grupo que o usuário organiza.
+     *
+     * @return HasMany<Capsule, $this>
+     */
+    public function capsules(): HasMany
+    {
+        return $this->hasMany(Capsule::class);
     }
 
     public function isAdmin(): bool

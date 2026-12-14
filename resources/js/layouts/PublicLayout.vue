@@ -14,6 +14,9 @@ const page = usePage<SharedData>();
                 {{ page.props.name }}
             </Link>
             <nav class="flex items-center gap-1 text-sm">
+                <Link :href="route('capsules.create')" class="rounded-md px-3 py-1.5 hover:bg-stone-200/60 dark:hover:bg-stone-800">
+                    Cápsula em grupo
+                </Link>
                 <Link
                     v-if="page.props.auth.user"
                     :href="route('dashboard')"

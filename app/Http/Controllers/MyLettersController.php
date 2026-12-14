@@ -7,6 +7,7 @@ use App\Actions\UpdateLetter;
 use App\Enums\LetterStatus;
 use App\Http\Requests\StoreLetterRequest;
 use App\Http\Requests\UpdateLetterRequest;
+use App\Models\Capsule;
 use App\Models\Letter;
 use App\Support\LetterPresenter;
 use Illuminate\Http\RedirectResponse;
@@ -34,6 +35,13 @@ class MyLettersController extends Controller
                 ->sortBy(fn (Letter $l) => $l->isDeliveryDateHidden() ? $l->surprise_from->toDateString() : $l->deliver_at->toDateString())
                 ->map(LetterPresenter::summary(...))
                 ->values(),
+            'capsules' => $request->user()->capsules()->latest()->get()->map(fn (Capsule $capsule) => [
+                'id' => $capsule->id,
+                'title' => $capsule->title,
+                'openDate' => $capsule->formattedOpenDate(),
+                'statusLabel' => $capsule->status->label(),
+                'contributionsCount' => $capsule->contributions()->confirmed()->count(),
+            ]),
             'past' => $past->sortByDesc('deliver_at')->map(LetterPresenter::summary(...))->values(),
         ]);
     }

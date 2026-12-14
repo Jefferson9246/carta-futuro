@@ -2,6 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Models\Capsule;
+use App\Models\CapsuleContribution;
 use App\Models\Letter;
 use App\Models\LetterGoal;
 use App\Models\User;
@@ -49,5 +51,14 @@ class DatabaseSeeder extends Seeder
         // Cartas de visitantes
         Letter::factory()->count(3)->create();
         Letter::factory()->scheduled()->count(3)->create();
+
+        // Cápsulas: uma recebendo mensagens (do usuário de teste) e uma já aberta.
+        $collecting = Capsule::factory()->forUser($user)->collecting()->create(['title' => 'Turma de 2026']);
+        CapsuleContribution::factory()->for($collecting)->count(3)->create();
+        $this->command?->info('Convite da cápsula: '.$collecting->inviteUrl());
+
+        $opened = Capsule::factory()->opened()->create(['title' => 'Família reunida', 'created_at' => now()->subYears(5)]);
+        $contributions = CapsuleContribution::factory()->for($opened)->count(4)->create();
+        $this->command?->info('Abrir cápsula aberta: '.route('capsules.open', $contributions->first()->issueOpenToken()));
     }
 }

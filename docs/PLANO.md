@@ -115,9 +115,9 @@ Enum PHP para `status`. (As colunas `visibility` e `moderation_status` existiram
 | 6. Anexos de imagem | ✅ Feita | `0476b91` |
 | 7. Abertura na web + carta selada | ✅ Feita | `ef4ceca` |
 | 8. Metas e previsões + resposta ao eu do passado | ✅ Feita | `72e682d` |
-| 9. Data surpresa + mensagem de voz | ✅ Feita | ver `git log` |
-| 10. Cápsula em grupo | ⏳ Próxima | |
-| 11. Painel administrativo | Pendente | |
+| 9. Data surpresa + mensagem de voz | ✅ Feita | `9c6c8aa` |
+| 10. Cápsula em grupo | ✅ Feita | ver `git log` |
+| 11. Painel administrativo | ⏳ Próxima | |
 | 12. Identidade visual e páginas estáticas | Pendente | |
 | 13. Anti-spam, polimento e testes | Pendente | |
 
@@ -158,12 +158,23 @@ Ferramentas: o projeto tem o **Laravel Boost** (servidor MCP em `.mcp.json`, dir
   gravar outra na edição substitui a anterior. Tocada no painel, no gerenciamento e na `Open.vue`; escondida em carta selada.
 - Limitação: as rotas de anexo não suportam *range requests*, então arrastar a barra do áudio pode não funcionar em todo navegador.
 
-### Notas para a etapa 10 (cápsula em grupo)
-- Tabelas `capsules` (título, organizador, `opens_at`, `contributions_close_at`, fuso, `invite_token_hash`, status) e
-  `capsule_contributions` (nome, e-mail confirmado, texto criptografado, voz/imagem opcionais reaproveitando a lógica de anexos).
-- Fluxo: organizador cria (conta ou e-mail confirmado) → link de convite → cada pessoa contribui e confirma o e-mail →
-  na data, todos os participantes recebem um aviso com link próprio para a página da cápsula (todas as mensagens, com o envelope).
-- Decidir: organizador pode remover contribuições? Participantes veem quem mais participou antes da abertura?
+### Como funcionam as cápsulas em grupo (etapa 10)
+- `capsules` + `capsule_contributions` (texto criptografado). Status: `CapsuleStatus` (awaiting_confirmation → collecting → sending → opened; cancelled).
+- Fluxo: `/capsulas/nova` → organizador confirma o e-mail (logado e verificado pula) → `CapsuleReadyMail` com o **link de convite**
+  (`/c/{invite}`, token em texto porque é feito para ser compartilhado) e o **link de gerenciamento** (só hash).
+- Participante deixa nome + mensagem pelo convite e confirma o e-mail (logado com o mesmo e-mail pula). Uma mensagem confirmada
+  por e-mail; uma não confirmada é substituída. Mensagens só entram até `contributions_close_at` (fim do dia escolhido, nunca depois da abertura).
+- **Decisões de 14/12/2026:** o organizador **pode remover** mensagens (até a abertura). Antes da abertura **ninguém lê o conteúdo**,
+  nem o organizador; ele vê só os nomes; quem tem o convite vê só quantas pessoas participaram.
+- Abertura: `capsules:open-due` (a cada minuto) → `OpenCapsuleJob` manda a cada participante confirmado um link pessoal
+  (`/capsulas/abrir/{token}`) e ao organizador, se ele não participou, o link dele. Quem já foi avisado é pulado nas novas tentativas.
+- Organizador logado gerencia em `/minhas-capsulas/{id}` (listadas no painel); cápsulas de visitante são vinculadas à conta quando o e-mail é verificado.
+- Fora do escopo por enquanto: imagens/voz nas mensagens da cápsula, editar a cápsula depois de criada, lembrete aos participantes antes do prazo.
+
+### Notas para a etapa 11 (painel administrativo)
+- Middleware/gate `admin` (`users.is_admin` já existe). Sem moderação de conteúdo (o mural saiu).
+- Estatísticas agregadas (cartas por status, entregas por mês, cápsulas, taxa de abertura) sem expor texto, assuntos ou e-mails completos.
+- Cartas com falha de entrega: ver `failure_reason` e reenviar (voltar para `scheduled`). Lista de usuários; cápsulas travadas em "abrindo".
 
 ### Como os anexos funcionam (etapa 6)
 - Até 5 imagens JPG/PNG/WebP de 5 MB (`LetterAttachment::MAX_PER_LETTER`, `MAX_SIZE_KB`, `ALLOWED_TYPES`); o tipo é verificado pelo

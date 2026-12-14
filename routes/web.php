@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Controllers\CapsuleController;
+use App\Http\Controllers\CapsuleInviteController;
+use App\Http\Controllers\CapsuleManageController;
+use App\Http\Controllers\CapsuleOpenController;
 use App\Http\Controllers\LetterAttachmentController;
 use App\Http\Controllers\LetterConfirmationController;
 use App\Http\Controllers\LetterController;
@@ -35,8 +39,34 @@ Route::prefix('abrir/{token}')->name('letters.open')->middleware('throttle:60,1'
     Route::get('responder', [LetterOpenController::class, 'reply'])->name('.reply');
 });
 
+// Cápsulas em grupo
+Route::prefix('capsulas')->name('capsules.')->group(function () {
+    Route::get('nova', [CapsuleController::class, 'create'])->name('create');
+    Route::post('/', [CapsuleController::class, 'store'])->middleware('throttle:letters')->name('store');
+    Route::get('aviso', [CapsuleController::class, 'flashMessage'])->name('message');
+    Route::get('{capsule}/confirmar', [CapsuleController::class, 'confirm'])->whereUuid('capsule')->name('confirm');
+    Route::get('mensagens/{contribution}/confirmar', [CapsuleInviteController::class, 'confirm'])->name('contributions.confirm');
+
+    Route::middleware('throttle:60,1')->group(function () {
+        Route::get('gerenciar/{token}', [CapsuleManageController::class, 'show'])->name('manage');
+        Route::delete('gerenciar/{token}/mensagens/{contribution}', [CapsuleManageController::class, 'remove'])->name('manage.remove');
+        Route::post('gerenciar/{token}/cancelar', [CapsuleManageController::class, 'cancel'])->name('manage.cancel');
+        Route::get('abrir/{token}', CapsuleOpenController::class)->name('open');
+    });
+});
+
+// Link curto de convite, para compartilhar.
+Route::get('c/{invite}', [CapsuleInviteController::class, 'show'])->name('capsules.invite');
+Route::post('c/{invite}', [CapsuleInviteController::class, 'store'])->middleware('throttle:letters')->name('capsules.contribute');
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [MyLettersController::class, 'index'])->name('dashboard');
+
+    Route::prefix('minhas-capsulas/{capsule}')->name('my-capsules.')->whereUuid('capsule')->group(function () {
+        Route::get('/', [CapsuleManageController::class, 'showOwned'])->name('show');
+        Route::delete('mensagens/{contribution}', [CapsuleManageController::class, 'removeOwned'])->name('remove');
+        Route::post('cancelar', [CapsuleManageController::class, 'cancelOwned'])->name('cancel');
+    });
 
     Route::prefix('minhas-cartas/{letter}')->name('my-letters.')->whereUuid('letter')->group(function () {
         Route::get('/', [MyLettersController::class, 'show'])->name('show');

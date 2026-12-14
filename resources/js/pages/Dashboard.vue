@@ -4,11 +4,12 @@ import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { BreadcrumbItem, LetterSummary } from '@/types';
 import { Head, Link } from '@inertiajs/vue3';
-import { Lock, Mail, Paperclip, PenLine } from 'lucide-vue-next';
+import { Lock, Mail, Paperclip, PenLine, Users } from 'lucide-vue-next';
 
 defineProps<{
     upcoming: LetterSummary[];
     past: LetterSummary[];
+    capsules: { id: string; title: string; openDate: string; statusLabel: string; contributionsCount: number }[];
 }>();
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Minhas cartas', href: '/dashboard' }];
@@ -24,12 +25,17 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Minhas cartas', href: '/dashboa
                     <h1 class="text-2xl font-semibold tracking-tight">Minhas cartas</h1>
                     <p class="text-sm text-muted-foreground">Cartas que você escreveu e ainda vão chegar — e as que já chegaram.</p>
                 </div>
-                <Button as-child>
-                    <Link :href="route('home')"><PenLine /> Escrever carta</Link>
-                </Button>
+                <div class="flex gap-2">
+                    <Button variant="outline" as-child>
+                        <Link :href="route('capsules.create')"><Users /> Criar cápsula</Link>
+                    </Button>
+                    <Button as-child>
+                        <Link :href="route('home')"><PenLine /> Escrever carta</Link>
+                    </Button>
+                </div>
             </div>
 
-            <div v-if="!upcoming.length && !past.length" class="rounded-xl border border-dashed p-10 text-center">
+            <div v-if="!upcoming.length && !past.length && !capsules.length" class="rounded-xl border border-dashed p-10 text-center">
                 <Mail class="mx-auto size-10 text-muted-foreground" />
                 <p class="mt-3 font-medium">Você ainda não escreveu nenhuma carta.</p>
                 <p class="text-sm text-muted-foreground">Que tal escrever a primeira para o seu eu de daqui a um ano?</p>
@@ -54,6 +60,27 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Minhas cartas', href: '/dashboa
                         </p>
                     </div>
                     <LetterStatusBadge :status="letter.status" :label="letter.statusLabel" />
+                </Link>
+            </section>
+
+            <section v-if="capsules.length" class="grid gap-3">
+                <h2 class="text-sm font-medium text-muted-foreground">Cápsulas que você organiza ({{ capsules.length }})</h2>
+                <Link
+                    v-for="capsule in capsules"
+                    :key="capsule.id"
+                    :href="route('my-capsules.show', capsule.id)"
+                    class="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 transition hover:bg-accent"
+                >
+                    <div class="min-w-0">
+                        <p class="flex items-center gap-1.5 truncate font-medium">
+                            <Users class="size-4 text-muted-foreground" /> {{ capsule.title }}
+                        </p>
+                        <p class="text-sm text-muted-foreground">
+                            Abre em {{ capsule.openDate }} · {{ capsule.contributionsCount }}
+                            {{ capsule.contributionsCount === 1 ? 'mensagem' : 'mensagens' }}
+                        </p>
+                    </div>
+                    <span class="rounded-full bg-muted px-2.5 py-0.5 text-xs">{{ capsule.statusLabel }}</span>
                 </Link>
             </section>
 
