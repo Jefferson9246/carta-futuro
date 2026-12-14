@@ -1,0 +1,52 @@
+<script setup lang="ts">
+import LetterFormFields from '@/components/letters/LetterFormFields.vue';
+import { Button } from '@/components/ui/button';
+import AppLayout from '@/layouts/AppLayout.vue';
+import type { BreadcrumbItem, LetterFormData } from '@/types';
+import { Head, Link, useForm } from '@inertiajs/vue3';
+import { LoaderCircle } from 'lucide-vue-next';
+
+const props = defineProps<{
+    letterId: string;
+    values: LetterFormData;
+    maxYearsAhead: number;
+}>();
+
+const breadcrumbs: BreadcrumbItem[] = [
+    { title: 'Minhas cartas', href: '/dashboard' },
+    { title: props.values.subject, href: route('my-letters.show', props.letterId) },
+    { title: 'Editar', href: route('my-letters.edit', props.letterId) },
+];
+
+const form = useForm<LetterFormData>({ ...props.values });
+
+const submit = () => {
+    form.put(route('my-letters.update', props.letterId), { preserveScroll: true });
+};
+</script>
+
+<template>
+    <Head title="Editar carta" />
+
+    <AppLayout :breadcrumbs="breadcrumbs">
+        <form @submit.prevent="submit" class="mx-auto grid w-full max-w-3xl gap-6 p-4 sm:p-6">
+            <h1 class="text-2xl font-semibold tracking-tight">Editar carta</h1>
+
+            <LetterFormFields :form="form" :max-years-ahead="maxYearsAhead" />
+
+            <p v-if="form.visibility === 'public_anonymous'" class="text-xs text-muted-foreground">
+                Se você mudar o texto de uma carta pública, ela volta para a moderação antes de aparecer no mural.
+            </p>
+
+            <div class="flex justify-end gap-2">
+                <Button variant="outline" as-child>
+                    <Link :href="route('my-letters.show', letterId)">Voltar</Link>
+                </Button>
+                <Button type="submit" :disabled="form.processing">
+                    <LoaderCircle v-if="form.processing" class="size-4 animate-spin" />
+                    Salvar alterações
+                </Button>
+            </div>
+        </form>
+    </AppLayout>
+</template>

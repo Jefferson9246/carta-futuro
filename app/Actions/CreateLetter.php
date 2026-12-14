@@ -29,7 +29,7 @@ class CreateLetter
      */
     public function handle(array $data, ?User $user = null): Letter
     {
-        $senderEmail = $user?->email ?? $data['sender_email'];
+        $senderEmail = mb_strtolower($user?->email ?? $data['sender_email']);
         $toSelf = $data['recipient_type'] === 'self';
         $visibility = LetterVisibility::from($data['visibility']);
         $trusted = $user?->hasVerifiedEmail() ?? false;
@@ -38,7 +38,7 @@ class CreateLetter
             'user_id' => $user?->id,
             'sender_email' => $senderEmail,
             'sender_name' => $data['sender_name'] ?? $user?->name,
-            'recipient_email' => $toSelf ? $senderEmail : $data['recipient_email'],
+            'recipient_email' => $toSelf ? $senderEmail : mb_strtolower($data['recipient_email']),
             'recipient_name' => $toSelf ? null : ($data['recipient_name'] ?? null),
             'is_to_self' => $toSelf,
             'subject' => $data['subject'],

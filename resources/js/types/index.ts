@@ -20,6 +20,7 @@ export interface SharedData {
     name: string;
     quote: { message: string; author: string };
     auth: Auth;
+    flash: { status: string | null };
     ziggy: {
         location: string;
         url: string;
@@ -40,3 +41,40 @@ export interface User {
 }
 
 export type BreadcrumbItemType = BreadcrumbItem;
+
+export type LetterStatus = 'awaiting_confirmation' | 'scheduled' | 'sending' | 'delivered' | 'failed' | 'cancelled';
+export type LetterVisibility = 'private' | 'public_anonymous';
+
+export interface LetterSummary {
+    id: string;
+    subject: string;
+    deliveryDate: string;
+    deliverAt: string;
+    createdAt: string;
+    status: LetterStatus;
+    statusLabel: string;
+    isToSelf: boolean;
+    recipient: string;
+    visibility: LetterVisibility;
+    visibilityLabel: string;
+    moderationLabel: string | null;
+    isChangeable: boolean;
+}
+
+export interface LetterDetail extends LetterSummary {
+    body: string;
+}
+
+export interface LetterFormData {
+    subject: string;
+    body: string;
+    deliver_on: string;
+    timezone: string;
+    sender_email?: string;
+    sender_name: string;
+    recipient_type: 'self' | 'other';
+    recipient_email: string;
+    recipient_name: string;
+    visibility: LetterVisibility;
+    website?: string;
+}
