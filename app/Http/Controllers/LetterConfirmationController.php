@@ -1,0 +1,40 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Actions\ConfirmLetter;
+use App\Enums\LetterStatus;
+use App\Models\Letter;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
+
+class LetterConfirmationController extends Controller
+{
+    /**
+     * Link assinado enviado por e-mail. Validamos a assinatura aqui (em vez do
+     * middleware "signed") para mostrar uma página amigável quando o link expira.
+     */
+    public function __invoke(Request $request, Letter $letter, ConfirmLetter $confirmLetter): Response|SymfonyResponse
+    {
+        if (! $request->hasValidSignature()) {
+            return Inertia::render('letters/Confirmed', ['result' => 'invalid'])
+                ->toResponse($request)->setStatusCode(403);
+        }
+
+        if ($confirmLetter->handle($letter)) {
+            $result = 'confirmed';
+        } elseif ($letter->status === LetterStatus::Cancelled) {
+            $result = 'cancelled';
+        } else {
+            $result = 'already';
+        }
+
+        return Inertia::render('letters/Confirmed', [
+            'result' => $result,
+            'deliveryDate' => $letter->formattedDeliveryDate(),
+            'email' => $letter->sender_email,
+        ]);
+    }
+}

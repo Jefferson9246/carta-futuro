@@ -117,6 +117,16 @@ class Letter extends Model
             ->whereNotIn('status', [LetterStatus::AwaitingConfirmation, LetterStatus::Cancelled]);
     }
 
+    /**
+     * Data de entrega no fuso do autor, ex.: "14 de dezembro de 2027".
+     */
+    public function formattedDeliveryDate(): string
+    {
+        return $this->deliver_at->copy()->setTimezone($this->timezone)
+            ->locale('pt_BR')
+            ->translatedFormat('j \d\e F \d\e Y');
+    }
+
     public function isPublic(): bool
     {
         return $this->visibility === LetterVisibility::PublicAnonymous;

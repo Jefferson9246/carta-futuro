@@ -1,0 +1,58 @@
+<script setup lang="ts">
+import { Button } from '@/components/ui/button';
+import PublicLayout from '@/layouts/PublicLayout.vue';
+import { Head, useForm } from '@inertiajs/vue3';
+
+const props = defineProps<{
+    token: string;
+    letter: {
+        subject: string;
+        body: string;
+        deliveryDate: string;
+        status: string;
+        statusLabel: string;
+        isToSelf: boolean;
+        recipient: string;
+        visibilityLabel: string;
+        isChangeable: boolean;
+    };
+}>();
+
+const form = useForm({});
+
+const cancel = () => {
+    if (!confirm('Cancelar esta carta? Ela não será enviada e isso não pode ser desfeito.')) return;
+    form.post(route('letters.cancel', props.token), { preserveScroll: true });
+};
+</script>
+
+<template>
+    <Head title="Gerenciar carta" />
+
+    <PublicLayout>
+        <div class="mx-auto mt-10 max-w-2xl">
+            <div class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8 dark:border-stone-800 dark:bg-stone-900">
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <span
+                        class="rounded-full px-2.5 py-1 font-medium"
+                        :class="letter.status === 'cancelled' ? 'bg-stone-200 text-stone-700 dark:bg-stone-800 dark:text-stone-300' : 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200'"
+                    >
+                        {{ letter.statusLabel }}
+                    </span>
+                    <span class="rounded-full bg-stone-100 px-2.5 py-1 dark:bg-stone-800">{{ letter.visibilityLabel }}</span>
+                </div>
+
+                <h1 class="mt-4 font-serif text-2xl font-semibold">{{ letter.subject }}</h1>
+                <p class="mt-1 text-sm text-stone-500">
+                    Entrega em {{ letter.deliveryDate }} · {{ letter.isToSelf ? 'para você' : `para ${letter.recipient}` }}
+                </p>
+
+                <div class="mt-6 font-serif leading-relaxed whitespace-pre-line text-stone-700 dark:text-stone-300">{{ letter.body }}</div>
+            </div>
+
+            <div v-if="letter.isChangeable" class="mt-6 flex justify-end">
+                <Button variant="destructive" :disabled="form.processing" @click="cancel">Cancelar envio</Button>
+            </div>
+        </div>
+    </PublicLayout>
+</template>
