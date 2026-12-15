@@ -119,7 +119,7 @@ Enum PHP para `status`. (As colunas `visibility` e `moderation_status` existiram
 | 10. Cápsula em grupo | ✅ Feita | `75519b3` |
 | 11. Painel administrativo | ✅ Feita | `fd7588e` |
 | 12. Identidade visual e páginas estáticas | ✅ Feita | `17efba1` |
-| 13. Anti-spam, polimento e testes | ✅ Feita | |
+| 13. Anti-spam, polimento e testes | ✅ Feita | `66dcbd6` |
 
 Ferramentas: o projeto tem o **Laravel Boost** (servidor MCP em `.mcp.json`, diretrizes em `AGENTS.md`, importado pelo `CLAUDE.md`).
 
