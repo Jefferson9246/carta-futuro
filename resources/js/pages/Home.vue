@@ -80,7 +80,7 @@ const submit = () => {
         </section>
 
         <section v-else class="mx-auto max-w-2xl pb-8 pt-10 text-center">
-            <h1 class="font-serif text-4xl font-semibold tracking-tight sm:text-5xl">Escreva hoje. Leia no futuro.</h1>
+            <h1 class="font-serif text-4xl font-semibold tracking-tight sm:text-5xl">{{ $page.props.name }}, de você para você</h1>
             <p class="mt-4 text-lg text-stone-600 dark:text-stone-400">
                 Escreva uma carta para você (ou para alguém) e escolha quando ela deve chegar. Nós guardamos e entregamos por e-mail na data certa.
             </p>

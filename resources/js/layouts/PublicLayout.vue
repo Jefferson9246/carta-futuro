@@ -42,7 +42,7 @@ const page = usePage<SharedData>();
 
         <footer class="border-t border-stone-200 py-8 text-sm text-stone-500 dark:border-stone-800 dark:text-stone-400">
             <div class="mx-auto flex w-full max-w-5xl flex-col items-center justify-between gap-4 px-6 sm:flex-row">
-                <p class="font-serif">{{ page.props.name }} · Escreva hoje, leia no futuro.</p>
+                <p class="font-serif">{{ page.props.name }}, de você para você</p>
                 <nav class="flex gap-4" aria-label="Institucional">
                     <Link :href="route('about')" class="hover:text-stone-800 dark:hover:text-stone-100">Sobre</Link>
                     <Link :href="route('privacy')" class="hover:text-stone-800 dark:hover:text-stone-100">Privacidade</Link>

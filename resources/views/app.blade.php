@@ -6,7 +6,7 @@
 
         <title inertia>{{ config('app.name', 'Laravel') }}</title>
 
-        <meta name="description" content="Escreva uma carta para você, para alguém ou para um grupo e receba no futuro.">
+        <meta name="description" content="{{ config('app.name') }}, de você para você. Escreva uma carta para você, para alguém ou para um grupo e receba no futuro.">
         <meta name="theme-color" content="#faf7f2">
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 
