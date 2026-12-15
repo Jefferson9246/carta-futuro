@@ -20,9 +20,12 @@ class AdminTest extends TestCase
 {
     use RefreshDatabase;
 
+    private ?User $admin = null;
+
+    /** Nome e e-mail fixos: um nome sorteado (ex.: "Mariana") poderia aparecer na busca por "ana". */
     private function admin(): User
     {
-        return User::factory()->admin()->create();
+        return $this->admin ??= User::factory()->admin()->create(['name' => 'Equipe', 'email' => 'equipe@example.com']);
     }
 
     public function test_only_admins_can_reach_the_admin_area(): void

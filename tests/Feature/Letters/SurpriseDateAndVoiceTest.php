@@ -230,4 +230,19 @@ class SurpriseDateAndVoiceTest extends TestCase
                 ->where('letter.voice.url', route('letters.open.attachment', [$token, $voice]))
                 ->where('letter.attachments', []));
     }
+
+    public function test_voice_can_be_streamed_in_parts_for_seeking(): void
+    {
+        $letter = Letter::factory()->delivered()->create();
+        $voice = LetterAttachment::factory()->for($letter)->create(['kind' => 'audio', 'mime' => 'audio/ogg', 'path' => 'letters/voz.ogg']);
+        Storage::disk('local')->put('letters/voz.ogg', self::OGG_OPUS);
+        $token = $letter->issueOpenToken();
+
+        $this->get(route('letters.open.attachment', [$token, $voice]), ['Range' => 'bytes=0-3'])
+            ->assertStatus(206)
+            ->assertHeader('Accept-Ranges', 'bytes')
+            ->assertHeader('Content-Range', 'bytes 0-3/'.strlen(self::OGG_OPUS))
+            ->assertHeader('Content-Type', 'audio/ogg')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+    }
 }

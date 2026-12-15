@@ -5,6 +5,7 @@ import LetterFormFields from '@/components/letters/LetterFormFields.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useUploadLimits } from '@/composables/useUploadLimits';
 import PublicLayout from '@/layouts/PublicLayout.vue';
 import type { LetterFormData, ReplyTo, SharedData } from '@/types';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
@@ -46,7 +47,15 @@ const form = useForm<LetterFormData>({
     website: '',
 });
 
+const { requestSizeError } = useUploadLimits();
+
 const submit = () => {
+    const sizeError = requestSizeError(form);
+    if (sizeError) {
+        form.setError('attachments', sizeError);
+        return;
+    }
+
     form.post(route('letters.store'), { preserveScroll: true });
 };
 </script>

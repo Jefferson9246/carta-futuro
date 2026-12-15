@@ -6,6 +6,7 @@ use App\Actions\AddCapsuleContribution;
 use App\Http\Requests\StoreContributionRequest;
 use App\Models\Capsule;
 use App\Models\CapsuleContribution;
+use App\Support\ConfirmationLinks;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -44,11 +45,16 @@ class CapsuleInviteController extends Controller
 
         $contribution = $addContribution->handle($capsule, $request->validated(), $request->user());
 
-        $message = $contribution->confirmed_at
-            ? ['kind' => 'success', 'title' => 'Sua mensagem está na cápsula!', 'text' => "Ela será lida por todos em {$capsule->formattedOpenDate()}."]
-            : ['kind' => 'email', 'title' => 'Confira seu e-mail', 'text' => "Enviamos um link para {$contribution->author_email}. Sua mensagem só entra na cápsula depois da confirmação."];
+        if ($contribution->confirmed_at) {
+            return NoticeController::redirect('success', 'Sua mensagem está na cápsula!', "Ela será lida por todos em {$capsule->formattedOpenDate()}.");
+        }
 
-        return to_route('capsules.message')->with('capsuleMessage', $message);
+        return NoticeController::redirect(
+            'email',
+            'Confira seu e-mail',
+            "Enviamos um link para {$contribution->author_email}. Sua mensagem só entra na cápsula depois da confirmação.",
+            ConfirmationLinks::resendUrl($contribution),
+        );
     }
 
     /**
@@ -57,20 +63,28 @@ class CapsuleInviteController extends Controller
     public function confirm(Request $request, CapsuleContribution $contribution): Response|SymfonyResponse
     {
         if (! $request->hasValidSignature()) {
-            return CapsuleController::message('error', 'Link inválido ou expirado', 'O link vale por 48 horas. Deixe a mensagem de novo pelo link de convite.')
-                ->toResponse($request)->setStatusCode(403);
+            $resendUrl = ConfirmationLinks::resendUrlForExpiredLink($request, $contribution);
+
+            return NoticeController::render(
+                'error',
+                'Link inválido ou expirado',
+                $resendUrl
+                    ? 'O link de confirmação vale por '.ConfirmationLinks::HOURS.' horas. Peça um novo abaixo.'
+                    : 'Este link não vale mais. Se a cápsula ainda recebe mensagens, deixe a sua de novo pelo link de convite.',
+                $resendUrl,
+            )->toResponse($request)->setStatusCode(403);
         }
 
         $capsule = $contribution->capsule;
 
         if (! $contribution->confirmed_at) {
             if (! $capsule->acceptsContributions()) {
-                return CapsuleController::message('info', 'O prazo acabou', 'Esta cápsula não recebe mais mensagens.');
+                return NoticeController::render('info', 'O prazo acabou', 'Esta cápsula não recebe mais mensagens.');
             }
             $contribution->update(['confirmed_at' => now()]);
         }
 
-        return CapsuleController::message('success', 'Sua mensagem está na cápsula!', "“{$capsule->title}” será aberta em {$capsule->formattedOpenDate()}.");
+        return NoticeController::render('success', 'Sua mensagem está na cápsula!', "“{$capsule->title}” será aberta em {$capsule->formattedOpenDate()}.");
     }
 
     private function findOrFail(string $invite): Capsule

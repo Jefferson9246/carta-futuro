@@ -85,7 +85,7 @@ const submit = () => {
 
             <div class="text-center text-sm text-muted-foreground">
                 Já tem conta?
-                <TextLink :href="route('login')" class="underline underline-offset-4" tabindex="6">Entrar</TextLink>
+                <TextLink :href="route('login')" class="underline underline-offset-4" :tabindex="6">Entrar</TextLink>
             </div>
         </form>
     </AuthBase>

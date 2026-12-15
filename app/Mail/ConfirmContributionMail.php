@@ -2,8 +2,8 @@
 
 namespace App\Mail;
 
-use App\Actions\CreateLetter;
 use App\Models\CapsuleContribution;
+use App\Support\ConfirmationLinks;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -26,7 +26,7 @@ class ConfirmContributionMail extends Mailable implements ShouldQueue
     {
         return new Content(markdown: 'mail.capsules.contribution-confirm', with: [
             'capsule' => $this->contribution->capsule,
-            'hours' => CreateLetter::CONFIRMATION_HOURS,
+            'hours' => ConfirmationLinks::HOURS,
         ]);
     }
 }

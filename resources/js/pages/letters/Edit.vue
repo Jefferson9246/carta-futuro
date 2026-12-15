@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import LetterFormFields from '@/components/letters/LetterFormFields.vue';
 import { Button } from '@/components/ui/button';
+import { useUploadLimits } from '@/composables/useUploadLimits';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { BreadcrumbItem, LetterAttachmentItem, LetterFormData } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/vue3';
@@ -24,7 +25,15 @@ const breadcrumbs: BreadcrumbItem[] = [
 
 const form = useForm<LetterFormData>({ ...props.values });
 
+const { requestSizeError } = useUploadLimits();
+
 const submit = () => {
+    const sizeError = requestSizeError(form);
+    if (sizeError) {
+        form.setError('attachments', sizeError);
+        return;
+    }
+
     // Arquivos só seguem em multipart via POST; o _method faz o Laravel tratar como PUT.
     form.transform((data) => ({ ...data, _method: 'put' })).post(route('my-letters.update', props.letterId), {
         preserveScroll: true,

@@ -3,13 +3,11 @@
 namespace App\Actions;
 
 use App\Enums\CapsuleStatus;
-use App\Mail\ConfirmCapsuleMail;
 use App\Models\Capsule;
 use App\Models\User;
+use App\Support\ConfirmationLinks;
 use App\Support\DeliverySchedule;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\URL;
 
 class CreateCapsule
 {
@@ -43,11 +41,7 @@ class CreateCapsule
         if ($user?->hasVerifiedEmail()) {
             $this->confirmCapsule->handle($capsule);
         } else {
-            Mail::to($capsule->organizer_email)->send(new ConfirmCapsuleMail($capsule, URL::temporarySignedRoute(
-                'capsules.confirm',
-                now()->addHours(CreateLetter::CONFIRMATION_HOURS),
-                ['capsule' => $capsule->id],
-            )));
+            ConfirmationLinks::send($capsule);
         }
 
         return $capsule;

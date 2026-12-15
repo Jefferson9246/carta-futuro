@@ -54,7 +54,7 @@ class CapsuleTest extends TestCase
 
     public function test_guest_creates_a_capsule_and_confirms_by_email(): void
     {
-        $this->post(route('capsules.store'), $this->capsulePayload())->assertRedirect(route('capsules.message'));
+        $this->post(route('capsules.store'), $this->capsulePayload())->assertRedirect(route('notice'));
 
         $capsule = Capsule::sole();
         $this->assertSame('prof@example.com', $capsule->organizer_email);
@@ -70,7 +70,7 @@ class CapsuleTest extends TestCase
             return $mail->hasTo('prof@example.com');
         });
 
-        $this->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page->component('capsules/Message')->where('kind', 'success'));
+        $this->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page->component('Notice')->where('kind', 'success'));
 
         $capsule->refresh();
         $this->assertSame(CapsuleStatus::Collecting, $capsule->status);
@@ -145,7 +145,7 @@ class CapsuleTest extends TestCase
             'author_name' => 'Bia',
             'author_email' => 'Bia@Example.com',
             'body' => 'Saudades de vocês!',
-        ])->assertRedirect(route('capsules.message'));
+        ])->assertRedirect(route('notice'));
 
         $contribution = CapsuleContribution::sole();
         $this->assertSame('bia@example.com', $contribution->author_email);

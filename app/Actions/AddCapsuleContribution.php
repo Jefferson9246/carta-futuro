@@ -2,12 +2,10 @@
 
 namespace App\Actions;
 
-use App\Mail\ConfirmContributionMail;
 use App\Models\Capsule;
 use App\Models\CapsuleContribution;
 use App\Models\User;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\URL;
+use App\Support\ConfirmationLinks;
 
 class AddCapsuleContribution
 {
@@ -32,11 +30,7 @@ class AddCapsuleContribution
         ]);
 
         if (! $trusted) {
-            Mail::to($email)->send(new ConfirmContributionMail($contribution, URL::temporarySignedRoute(
-                'capsules.contributions.confirm',
-                now()->addHours(CreateLetter::CONFIRMATION_HOURS),
-                ['contribution' => $contribution->id],
-            )));
+            ConfirmationLinks::send($contribution);
         }
 
         return $contribution;

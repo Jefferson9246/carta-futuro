@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Models\Letter;
+use App\Support\ConfirmationLinks;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -32,7 +33,7 @@ class ConfirmLetterMail extends Mailable implements ShouldQueue
             markdown: 'mail.letters.confirm',
             with: [
                 'deliveryDate' => $this->letter->formattedDeliveryDate(),
-                'hours' => \App\Actions\CreateLetter::CONFIRMATION_HOURS,
+                'hours' => ConfirmationLinks::HOURS,
             ],
         );
     }

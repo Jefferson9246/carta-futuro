@@ -3,14 +3,13 @@
 namespace App\Actions;
 
 use App\Enums\LetterStatus;
-use App\Mail\ConfirmLetterMail;
 use App\Mail\LetterScheduledMail;
 use App\Models\Letter;
 use App\Models\LetterAttachment;
 use App\Models\User;
+use App\Support\ConfirmationLinks;
 use App\Support\DeliverySchedule;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\URL;
 
 class CreateLetter
 {
@@ -18,9 +17,6 @@ class CreateLetter
         private AttachLetterFiles $attachFiles,
         private SyncLetterGoals $syncGoals,
     ) {}
-
-    /** Validade do link de confirmação enviado a visitantes. */
-    public const CONFIRMATION_HOURS = 48;
 
     /**
      * Cria a carta. Usuários com e-mail verificado têm a carta agendada na hora;
@@ -62,7 +58,7 @@ class CreateLetter
             $token = $letter->issueManageToken();
             Mail::to($letter->sender_email)->send(new LetterScheduledMail($letter, $token));
         } else {
-            Mail::to($letter->sender_email)->send(new ConfirmLetterMail($letter, $this->confirmationUrl($letter)));
+            ConfirmationLinks::send($letter);
         }
 
         return $letter;
@@ -82,14 +78,5 @@ class CreateLetter
             'sender' => [$parent->sender_email, $parent->sender_name],
             default => [mb_strtolower($data['recipient_email']), $data['recipient_name'] ?? null],
         };
-    }
-
-    public function confirmationUrl(Letter $letter): string
-    {
-        return URL::temporarySignedRoute(
-            'letters.confirm',
-            now()->addHours(self::CONFIRMATION_HOURS),
-            ['letter' => $letter->id],
-        );
     }
 }

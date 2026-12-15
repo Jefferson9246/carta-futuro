@@ -6,7 +6,7 @@ use App\Models\Letter;
 use App\Models\LetterAttachment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Exibe e remove as imagens anexadas. Os arquivos ficam no disco privado e só
@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class LetterAttachmentController extends Controller
 {
     /** Dono logado (a rota usa scoped bindings: o anexo pertence à carta). */
-    public function show(Letter $letter, LetterAttachment $attachment): StreamedResponse
+    public function show(Letter $letter, LetterAttachment $attachment): Response
     {
         Gate::authorize('view', $letter);
         abort_if($letter->isContentHidden(), 403);
@@ -24,7 +24,7 @@ class LetterAttachmentController extends Controller
     }
 
     /** Visitante com o link secreto de gerenciamento. */
-    public function showForToken(string $token, LetterAttachment $attachment): StreamedResponse
+    public function showForToken(string $token, LetterAttachment $attachment): Response
     {
         $letter = $this->letterForToken($token, $attachment);
         abort_if($letter->isContentHidden(), 403);

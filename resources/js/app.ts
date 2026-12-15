@@ -1,24 +1,11 @@
 import '../css/app.css';
 
-import { createInertiaApp } from '@inertiajs/vue3';
+import { createInertiaApp, router } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import type { DefineComponent } from 'vue';
 import { createApp, h } from 'vue';
 import { ZiggyVue } from '../../vendor/tightenco/ziggy';
 import { initializeTheme } from './composables/useAppearance';
-
-// Extend ImportMeta interface for Vite...
-declare module 'vite/client' {
-    interface ImportMetaEnv {
-        readonly VITE_APP_NAME: string;
-        [key: string]: string | boolean | undefined;
-    }
-
-    interface ImportMeta {
-        readonly env: ImportMetaEnv;
-        readonly glob: <T>(pattern: string) => Record<string, () => Promise<T>>;
-    }
-}
 
 const appName = import.meta.env.VITE_APP_NAME || 'Lacre';
 
@@ -34,6 +21,15 @@ createInertiaApp({
     progress: {
         color: '#4B5563',
     },
+});
+
+// Envio grande demais (413): o servidor descarta o formulário inteiro. Em vez do modal
+// padrão do Inertia, avisa e mantém a pessoa na página com o que já escreveu.
+router.on('invalid', (event) => {
+    if (event.detail.response.status === 413) {
+        event.preventDefault();
+        window.alert(event.detail.response.data?.message ?? 'O envio passou do limite de tamanho. Tente com arquivos menores.');
+    }
 });
 
 // This will set light / dark mode on page load...

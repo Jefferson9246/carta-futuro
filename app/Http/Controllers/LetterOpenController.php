@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Página de abertura da carta entregue, acessada pelo link secreto do e-mail.
@@ -112,7 +112,7 @@ class LetterOpenController extends Controller
         return to_route('letters.open', $token);
     }
 
-    public function attachment(string $token, LetterAttachment $attachment): StreamedResponse
+    public function attachment(string $token, LetterAttachment $attachment): SymfonyResponse
     {
         $letter = $this->findOrFail($token);
 

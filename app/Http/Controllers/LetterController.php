@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\CreateLetter;
 use App\Enums\LetterStatus;
 use App\Http\Requests\StoreLetterRequest;
+use App\Support\ConfirmationLinks;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -30,6 +31,7 @@ class LetterController extends Controller
             'needsConfirmation' => $letter->status === LetterStatus::AwaitingConfirmation,
             'email' => $letter->sender_email,
             'deliveryDate' => $letter->formattedDeliveryDate(),
+            'resendUrl' => ConfirmationLinks::resendUrl($letter),
         ]);
     }
 

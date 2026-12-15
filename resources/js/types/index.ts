@@ -17,10 +17,12 @@ export interface NavItem {
 }
 
 export interface SharedData {
+    [key: string]: unknown;
     name: string;
     quote: { message: string; author: string };
     auth: Auth;
     flash: { status: string | null };
+    uploadLimits: { maxRequestBytes: number | null; maxFileBytes: number | null };
     ziggy: {
         location: string;
         url: string;
@@ -111,7 +113,7 @@ export interface ReplyTo {
     readerName: string | null;
 }
 
-export interface LetterFormData {
+export type LetterFormData = {
     subject: string;
     body: string;
     date_mode: 'exact' | 'surprise';
@@ -131,4 +133,4 @@ export interface LetterFormData {
     voice: File | null;
     remove_attachments?: number[];
     website?: string;
-}
+};

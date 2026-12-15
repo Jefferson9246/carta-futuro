@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
+import { useUploadLimits } from '@/composables/useUploadLimits';
 import type { LetterAttachmentItem, LetterFormData } from '@/types';
 import type { InertiaForm } from '@inertiajs/vue3';
 import { ImagePlus, Undo2, X } from 'lucide-vue-next';
@@ -16,7 +17,7 @@ const props = defineProps<{
 }>();
 
 const MAX_FILES = 5;
-const MAX_MB = 5;
+const { maxImageBytes, toMb } = useUploadLimits();
 const ACCEPTED = ['image/jpeg', 'image/png', 'image/webp'];
 
 const input = ref<HTMLInputElement | null>(null);
@@ -49,8 +50,8 @@ function onSelect(event: Event) {
             localError.value = `"${file.name}" não é uma imagem JPG, PNG ou WebP.`;
             continue;
         }
-        if (file.size > MAX_MB * 1024 * 1024) {
-            localError.value = `"${file.name}" tem mais de ${MAX_MB} MB.`;
+        if (file.size > maxImageBytes.value) {
+            localError.value = `"${file.name}" tem mais de ${toMb(maxImageBytes.value)} MB.`;
             continue;
         }
         props.form.attachments.push(file);
@@ -87,7 +88,7 @@ const serverErrors = computed(() =>
     <div class="grid gap-2">
         <div class="flex items-baseline justify-between gap-2">
             <span class="text-sm font-medium">Imagens <span class="font-normal text-stone-400">(opcional)</span></span>
-            <span class="text-xs text-stone-500">{{ total }}/{{ MAX_FILES }} · JPG, PNG ou WebP até {{ MAX_MB }} MB</span>
+            <span class="text-xs text-stone-500">{{ total }}/{{ MAX_FILES }} · JPG, PNG ou WebP até {{ toMb(maxImageBytes) }} MB</span>
         </div>
 
         <div class="grid grid-cols-3 gap-3 sm:grid-cols-5">

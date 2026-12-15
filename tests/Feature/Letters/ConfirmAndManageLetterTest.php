@@ -2,12 +2,13 @@
 
 namespace Tests\Feature\Letters;
 
-use App\Actions\CreateLetter;
 use App\Enums\LetterStatus;
 use App\Mail\LetterScheduledMail;
 use App\Models\Letter;
+use App\Support\ConfirmationLinks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -24,7 +25,7 @@ class ConfirmAndManageLetterTest extends TestCase
 
     private function confirmationUrl(Letter $letter): string
     {
-        return app(CreateLetter::class)->confirmationUrl($letter);
+        return URL::temporarySignedRoute('letters.confirm', now()->addHours(ConfirmationLinks::HOURS), ['letter' => $letter->id]);
     }
 
     public function test_valid_link_schedules_the_letter_and_sends_manage_link(): void
@@ -66,7 +67,7 @@ class ConfirmAndManageLetterTest extends TestCase
             ->assertForbidden()
             ->assertInertia(fn (Assert $page) => $page->component('letters/Confirmed')->where('result', 'invalid'));
 
-        $this->travel(CreateLetter::CONFIRMATION_HOURS + 1)->hours();
+        $this->travel(ConfirmationLinks::HOURS + 1)->hours();
         $this->get($url)->assertForbidden();
 
         $this->assertSame(LetterStatus::AwaitingConfirmation, $letter->fresh()->status);

@@ -102,7 +102,7 @@ Enum PHP para `status`. (As colunas `visibility` e `moderation_status` existiram
 - Nome e identidade visual do site.
 - Hospedagem de produção (VPS com Forge/Ploi, Laravel Cloud etc.) e provedor de e-mail definitivo.
 
-## Progresso (atualizado em 14/12/2026)
+## Progresso (atualizado em 15/12/2026)
 
 | Etapa | Situação | Commit |
 |---|---|---|
@@ -118,8 +118,8 @@ Enum PHP para `status`. (As colunas `visibility` e `moderation_status` existiram
 | 9. Data surpresa + mensagem de voz | ✅ Feita | `9c6c8aa` |
 | 10. Cápsula em grupo | ✅ Feita | `75519b3` |
 | 11. Painel administrativo | ✅ Feita | `fd7588e` |
-| 12. Identidade visual e páginas estáticas | ✅ Feita | |
-| 13. Anti-spam, polimento e testes | ⏳ Próxima | |
+| 12. Identidade visual e páginas estáticas | ✅ Feita | `17efba1` |
+| 13. Anti-spam, polimento e testes | ✅ Feita | |
 
 Ferramentas: o projeto tem o **Laravel Boost** (servidor MCP em `.mcp.json`, diretrizes em `AGENTS.md`, importado pelo `CLAUDE.md`).
 
@@ -200,15 +200,26 @@ Ferramentas: o projeto tem o **Laravel Boost** (servidor MCP em `.mcp.json`, dir
 - Tradução: telas de login, cadastro e configurações em PT-BR; `lang/pt_BR/{auth,passwords,pagination,validation}.php` e
   `lang/pt_BR.json` (textos dos e-mails do framework). E-mail de redefinição de senha personalizado no `AppServiceProvider`.
 
-### Notas para a etapa 13 (anti-spam, polimento e testes)
-- Reenviar link de confirmação para visitantes (cartas e cápsulas) com rate limit.
-- Resposta amigável para o 413 (upload acima de `post_max_size`).
-- Rate limits que faltam: login já tem; rever `/abrir`, `/c/{invite}` e `forgot-password`.
-- Avisos `vue/no-mutating-props`, configuração do `vue-tsc`, `npm audit`.
-- Áudio sem suporte a range requests (alguns navegadores não deixam avançar o player).
-- Uma rodada da suíte teve 1 falha que não se repetiu em 4 rodadas seguidas: investigar teste instável (possivelmente
-  dependente de horário/segundo).
-- Preencher o hash do commit da etapa 12 na tabela.
+### Anti-spam e polimento (etapa 13)
+- **Reenvio da confirmação** (`App\Support\ConfirmationLinks`): cartas, cápsulas e mensagens de cápsula geram o link de
+  confirmação num só lugar. `POST /confirmacao/{carta|capsula|mensagem}/{id}/reenviar` exige link assinado (24 h) e só é
+  oferecido em dois momentos: logo depois do envio (páginas `letters/Sent` e `Notice`) e ao abrir um link de confirmação
+  **autêntico mas expirado** (link adulterado não ganha reenvio). Limite: 3 reenvios por item por hora, mais 6/min por IP.
+  Link expirado de algo já confirmado mostra a situação atual em vez de erro.
+- `Notice.vue` (rota `notice`, `/aviso`) substitui `capsules/Message`: aviso genérico com botão opcional de reenvio.
+- **Limites de envio:** o tamanho máximo do PHP (`post_max_size`, `upload_max_filesize`) é compartilhado com a interface
+  (`uploadLimits`); o formulário avisa antes de enviar (`useUploadLimits`). Se ainda assim passar, o servidor responde 413
+  com mensagem em português e a interface mostra um alerta sem perder o texto escrito.
+- **Rate limits:** `accounts` (6/min e 40/dia por IP) em cadastro, "esqueci a senha" e redefinição; 60/min na página de
+  convite; 30/min nos links de confirmação. Os demais já existiam (`letters`, gerenciar, abrir).
+- **Áudio com Range:** anexos em disco local saem como `BinaryFileResponse` (206 Partial Content), o que permite avançar no
+  player. Discos remotos (S3) continuam com a resposta em streaming do Storage.
+- **Qualidade:** ESLint sem erros (`vue/no-mutating-props` com `shallowOnly`: os componentes de campo preenchem o form do
+  Inertia recebido por prop, mas não trocam a prop). `npm run types` (vue-tsc) sem erros; isso revelou e corrigiu um bug:
+  os links do menu lateral (`NavMain`) usavam `item.url` e ficavam sem destino.
+- **Teste instável resolvido:** `AdminTest::test_users_can_be_searched` busca "ana", mas o admin do teste tinha nome e
+  e-mail sorteados; cerca de 11% dos nomes do faker pt_BR contêm "ana" (Mariana, Juliana...). O admin agora é fixo.
+  Lição: não fazer buscas textuais em testes contra dados sorteados.
 
 ### Como os anexos funcionam (etapa 6)
 - Até 5 imagens JPG/PNG/WebP de 5 MB (`LetterAttachment::MAX_PER_LETTER`, `MAX_SIZE_KB`, `ALLOWED_TYPES`); o tipo é verificado pelo
@@ -219,14 +230,13 @@ Ferramentas: o projeto tem o **Laravel Boost** (servidor MCP em `.mcp.json`, dir
 ### Pendências conhecidas
 - **Limites do PHP local:** `C:\php\php.ini` tem `upload_max_filesize=2M` e `post_max_size=8M`, abaixo dos 5 MB por imagem.
   Para testar uploads grandes em dev, subir para `upload_max_filesize=6M` e `post_max_size=40M` (em produção também).
-  Acima de `post_max_size` o Laravel responde 413 sem mensagem amigável (tratar na etapa 13).
+  A interface já respeita o limite configurado e avisa antes de enviar.
 - A extensão GD não está ativa (não é usada; os testes de anexo usam PNG real embutido).
-- O ESLint acusa `vue/no-mutating-props` nos componentes de formulário (`LetterFormFields`, `AttachmentPicker`, `GoalsEditor`, `VoiceRecorder`) (o form do Inertia é passado como prop).
-  Padrão herdado da etapa 3; resolver com `defineModel` ou desativando a regra para esses componentes.
 - MySQL não está instalado: o desenvolvimento usa SQLite. E-mails vão para `storage/logs/laravel.log` (instalar Mailpit).
-- Não há "reenviar link de confirmação" para visitantes (etapa 13).
-- `npx vue-tsc --noEmit` falha por configuração herdada do starter kit (`tsconfig` aponta para tipos inexistentes); o build funciona.
-- 30 avisos de vulnerabilidade do `npm audit` nas dependências do starter kit, não analisados.
+- **`npm audit`: 30 alertas (3 críticos, 17 altos), todos em dependências indiretas ou de build, e todos corrigíveis com
+  `npm audit fix` sem mudar versão major** (só o `package-lock.json`). Aguardando aprovação para aplicar.
+- Privacidade e Termos precisam de revisão jurídica antes de publicar (ver etapa 12).
+- O nome "Lacre" é uma proposta, ainda não confirmada.
 
 ### Como rodar
 - `composer run dev` — servidor, Vite e fila.

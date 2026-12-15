@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\UploadLimits;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -44,6 +45,10 @@ class HandleInertiaRequests extends Middleware
             'quote' => ['message' => trim($message), 'author' => trim($author)],
             'auth' => [
                 'user' => $request->user(),
+            ],
+            'uploadLimits' => fn () => [
+                'maxRequestBytes' => UploadLimits::maxRequestBytes(),
+                'maxFileBytes' => UploadLimits::maxFileBytes(),
             ],
             'flash' => [
                 'status' => fn () => $request->session()->get('status'),

@@ -55,5 +55,13 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perDay(30)->by($request->ip()),
             ];
         });
+
+        // Cadastro e recuperação de senha também disparam e-mails.
+        RateLimiter::for('accounts', function (Request $request) {
+            return [
+                Limit::perMinute(6)->by($request->ip()),
+                Limit::perDay(40)->by($request->ip()),
+            ];
+        });
     }
 }

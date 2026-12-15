@@ -7,7 +7,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\HeaderUtils;
+use Symfony\Component\HttpFoundation\Response;
 
 class LetterAttachment extends Model
 {
@@ -75,17 +78,35 @@ class LetterAttachment extends Model
     }
 
     /**
-     * Resposta HTTP que exibe a imagem no navegador. Os cabeçalhos impedem
-     * que o arquivo seja interpretado como outra coisa além de imagem.
+     * Resposta HTTP que exibe o arquivo no navegador. Os cabeçalhos impedem
+     * que ele seja interpretado como outra coisa além de imagem ou áudio.
+     *
+     * Em disco local o arquivo sai como BinaryFileResponse, que atende pedidos
+     * parciais (Range): é o que permite avançar e voltar no player de áudio.
      */
-    public function inlineResponse(): StreamedResponse
+    public function inlineResponse(): Response
     {
-        return Storage::disk($this->disk)->response($this->path, $this->original_name, [
+        $headers = [
             'Content-Type' => $this->mime,
             'Cache-Control' => 'private, max-age=86400',
             'X-Content-Type-Options' => 'nosniff',
             'Content-Security-Policy' => "default-src 'none'; sandbox",
-        ]);
+        ];
+
+        $disk = Storage::disk($this->disk);
+
+        if (config("filesystems.disks.{$this->disk}.driver") !== 'local') {
+            return $disk->response($this->path, $this->original_name, $headers);
+        }
+
+        $response = new BinaryFileResponse($disk->path($this->path), 200, $headers, false, null, false, false);
+        $response->setContentDisposition(
+            HeaderUtils::DISPOSITION_INLINE,
+            $this->original_name,
+            Str::ascii($this->original_name) ?: 'arquivo',
+        );
+
+        return $response;
     }
 
     /**
