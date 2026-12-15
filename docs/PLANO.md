@@ -233,8 +233,8 @@ Ferramentas: o projeto tem o **Laravel Boost** (servidor MCP em `.mcp.json`, dir
   A interface já respeita o limite configurado e avisa antes de enviar.
 - A extensão GD não está ativa (não é usada; os testes de anexo usam PNG real embutido).
 - MySQL não está instalado: o desenvolvimento usa SQLite. E-mails vão para `storage/logs/laravel.log` (instalar Mailpit).
-- **`npm audit`: 30 alertas (3 críticos, 17 altos), todos em dependências indiretas ou de build, e todos corrigíveis com
-  `npm audit fix` sem mudar versão major** (só o `package-lock.json`). Aguardando aprovação para aplicar.
+- `npm audit` zerado em 15/12/2026: `npm audit fix` e `vue-tsc` 3 (com `prettier-plugin-organize-imports` 4.3, que o aceita).
+  O `vue-tsc` passou para `devDependencies`. O bundle principal cresceu de 89 para 108 kB (gzip), quase tudo do axios novo.
 - Privacidade e Termos precisam de revisão jurídica antes de publicar (ver etapa 12).
 - O nome "Lacre" é uma proposta, ainda não confirmada.
 
