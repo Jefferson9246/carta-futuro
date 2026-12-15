@@ -24,3 +24,11 @@ yarn-error.log
 
 # Scripts de deploy ficam só na máquina local
 /deploy
+
+# Arquivos internos (planejamento e ferramentas de IA) ficam só na máquina local
+/.claude
+/.mcp.json
+/boost.json
+/AGENTS.md
+/CLAUDE.md
+/docs
