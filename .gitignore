@@ -21,3 +21,6 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+
+# Scripts de deploy ficam só na máquina local
+/deploy

@@ -58,7 +58,3 @@ php artisan schedule:work  # entrega das cartas e abertura das cápsulas
 ```bash
 php artisan test
 ```
-
-## Colocar no ar
-
-A pasta [`deploy/oracle`](deploy/oracle/README.md) tem scripts e um passo a passo para publicar o Lacre numa máquina gratuita da Oracle Cloud.
